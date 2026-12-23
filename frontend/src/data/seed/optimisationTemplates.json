@@ -1,12 +1,5 @@
 [
   {"id":"opt-motor-base","modelId":"industrial-motors","demandFactor":1,"capacityFactor":1,"inventoryFactor":1},
-  {"id":"opt-motor-surge","modelId":"industrial-motors","demandFactor":1.35,"capacityFactor":1,"inventoryFactor":1},
-  {"id":"opt-motor-stock","modelId":"industrial-motors","demandFactor":1.1,"capacityFactor":0.92,"inventoryFactor":1.4},
-  {"id":"opt-panel-base","modelId":"electrical-panels","demandFactor":1,"capacityFactor":1,"inventoryFactor":1},
-  {"id":"opt-panel-project","modelId":"electrical-panels","demandFactor":1.3,"capacityFactor":1.04,"inventoryFactor":0.92},
-  {"id":"opt-panel-capacity","modelId":"electrical-panels","demandFactor":1.1,"capacityFactor":0.78,"inventoryFactor":1.12},
-  {"id":"opt-pump-base","modelId":"hydraulic-pumps","demandFactor":1,"capacityFactor":1,"inventoryFactor":1},
-  {"id":"opt-pump-shortage","modelId":"hydraulic-pumps","demandFactor":1.18,"capacityFactor":0.84,"inventoryFactor":0.8},
-  {"id":"opt-pump-recovery","modelId":"hydraulic-pumps","demandFactor":1.08,"capacityFactor":1.2,"inventoryFactor":1.22},
-  {"id":"opt-auto-base","modelId":"industrial-automation","demandFactor":1,"capacityFactor":1,"inventoryFactor":1}
+  {"id":"opt-motor-demand-surge","modelId":"industrial-motors","demandFactor":1.3,"capacityFactor":1,"inventoryFactor":1},
+  {"id":"opt-motor-capacity-limit","modelId":"industrial-motors","demandFactor":1.1,"capacityFactor":0.8,"inventoryFactor":1.2}
 ]

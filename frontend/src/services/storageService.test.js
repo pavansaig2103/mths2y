@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { clearMemoryDatasetForTests, getDataset, resetDataset, STORAGE_KEY, updateDataset } from './storageService';
+import { clearMemoryDatasetForTests, DATASET_VERSION, getDataset, resetDataset, STORAGE_KEY, updateDataset } from './storageService';
 
 describe('versioned browser dataset storage', () => {
   beforeEach(() => {
@@ -11,7 +11,7 @@ describe('versioned browser dataset storage', () => {
     const initial = getDataset();
     updateDataset((dataset) => { dataset.departments[0].name = 'Edited procurement'; });
     expect(localStorage.length).toBe(1);
-    expect(localStorage.getItem(STORAGE_KEY)).toContain('"schemaVersion":1');
+    expect(localStorage.getItem(STORAGE_KEY)).toContain(`"schemaVersion":${DATASET_VERSION}`);
 
     clearMemoryDatasetForTests();
     expect(getDataset().departments[0].name).toBe('Edited procurement');
@@ -25,9 +25,21 @@ describe('versioned browser dataset storage', () => {
       dataset.departments[0].capacity = 1;
     });
     const restored = resetDataset();
-    expect(restored.demand).toHaveLength(100);
-    expect(restored.scenarios).toHaveLength(15);
+    expect(restored.demand).toHaveLength(9);
+    expect(restored.scenarios).toHaveLength(3);
     expect(restored.departments[0].capacity).toBeGreaterThan(1);
     expect(localStorage.length).toBe(1);
+  });
+
+  it('replaces the previous large sample dataset with the current compact version', () => {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ schemaVersion: 1, demand: Array(100).fill({}) }));
+    clearMemoryDatasetForTests();
+
+    const current = getDataset();
+
+    expect(current.schemaVersion).toBe(DATASET_VERSION);
+    expect(current.demand).toHaveLength(9);
+    expect(current.departments).toHaveLength(6);
+    expect(JSON.parse(localStorage.getItem(STORAGE_KEY)).schemaVersion).toBe(DATASET_VERSION);
   });
 });

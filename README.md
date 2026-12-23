@@ -1,6 +1,6 @@
-# Aurelia Industrial Manufacturing Group
+# Aurelia Motor Works
 
-A self-contained mathematical production-planning demonstration for a fictional industrial manufacturer. The React/Vite application, browser-persisted demo dataset, and JavaScript mathematics are in one repository and deploy together through Vercel.
+A self-contained production-planning demonstration for a small fictional motor manufacturer. The React/Vite app, compact browser-persisted sample, and JavaScript mathematics deploy together through Vercel.
 
 ## Architecture
 
@@ -15,7 +15,7 @@ A self-contained mathematical production-planning demonstration for a fictional 
 api/                         Vercel serverless health, solve and LP handlers
 shared/mathEngine.mjs        Matrix, numerical and LP engine
 frontend/
-  src/App.jsx                Workflow UI, dashboard and mathematical explorer
+  src/App.jsx                Landing page, overview and planning screens
   src/api.js                 Browser data-service interface
   src/services/
     dataService.js           CRUD, calculations, scenario and report operations
@@ -28,24 +28,22 @@ test/                         Solver, API and company seed regression tests
 vercel.json                   Single-repository Vercel deployment configuration
 ```
 
-## Demonstration dataset
+## Small sample dataset
 
-On first launch the app prepares the **AURELIA INDUSTRIAL MANUFACTURING GROUP** dataset:
+The app starts at a welcome page. Open **Production overview** to see the **Aurelia Motor Works** example:
 
-- 18 departments, 12 product lines, four distinct production workflows.
-- 78 explained, non-zero dependency relationships across the workflow-specific models.
-- 100 customer demand orders, 56 inventory records, and 56 capacity records.
-- 30 historical runs computed from stored input snapshots and reproducible with the engine.
-- 15 independently solved what-if scenarios and 10 constrained optimisation cases.
-- A workflow selector switches the matrix, demand, inventory, capacity, history and scenarios in context. The dashboard also calculates cross-workflow comparisons.
+- 6 production departments and 3 motor products.
+- 6 named input relationships in one readable 6 × 6 matrix.
+- 9 customer orders across 3 months, with 6 inventory and 6 capacity records.
+- 3 reproducible calculation-history entries, 3 what-if scenarios, and 3 optimisation examples.
 
-Every workflow uses its own department order, dependency matrix, demand vector and activity-unit label. Since real industrial service activities do not share a natural physical unit, this academic simulation explicitly uses a separately normalised **workflow-equivalent activity unit** in each model. Coefficients have per-edge explanations; they are not randomly generated. Demand is assigned to the workflow's distribution output.
+All departments use the clearly labelled **motor-equivalent unit (MEU)** for this educational example. Matrix rows are the supplying department; columns are the department that consumes that input. Each non-zero coefficient has a plain-language explanation. Customer demand is assigned to Shipping.
 
-The educational three-department worked example is labelled illustrative and kept separate from the Aurelia company workflows. It is solved by the mathematical API when requested.
+The educational three-department worked example is labelled illustrative and kept separate from the motor plan.
 
 ## Mathematical model
 
-For the selected workflow, `A[i][j]` is the workflow-equivalent input activity from supplying department `i` needed for one unit of output activity `j`.
+For this motor-production plan, `A[i][j]` is the motor-equivalent input activity from supplying department `i` needed for one unit of output activity `j`.
 
 ```text
 x = Ax + d
@@ -66,11 +64,11 @@ subject to (I − A)q + u ≥ d − s
            0 ≤ uᵢ ≤ dᵢ
 ```
 
-The shortage variable is bounded by external demand, preventing internal-input deficits from being misreported as customer shortfall. The seeded objective uses explicit workflow-specific unit costs and a 1000-per-unit unmet-demand penalty. It is returned separately from the unconstrained matrix solution.
+The shortage variable is bounded by external demand, preventing internal-input deficits from being misreported as customer shortfall. The seeded objective uses the motor plan's configured unit cost and a 1000-per-unit unmet-demand penalty. It is returned separately from the unconstrained matrix solution.
 
 ## Browser data and reset
 
-All user edits, calculation history, and saved scenarios are stored together under the versioned `aurelia-industrial-demo` key. Startup initialises from `frontend/src/data/seed/`; updates persist locally and survive reloads. Use **Reset demo** in the app header and confirm to restore the original dataset. There is no account sync or shared server database; browser data is local to that browser profile.
+All edits, calculation history, and scenarios are stored together under the versioned `aurelia-industrial-demo` key. The compact seed uses schema version 2; existing version 1 sample data is replaced once on startup. Use **Reset demo** to restore it. There is no account sync or shared server database; browser data is local to that browser profile.
 
 ## Run locally
 
@@ -105,7 +103,7 @@ npm test
 npm run build
 ```
 
-Tests cover matrix construction and orientation, the independently checked `[210, 100, 100]` example, zero demand, cycles, singular and invalid models, numerical conditioning, capacity/inventory severity, LP trade-offs and shortage semantics, all seeded model dimensions and reproducibility, serverless functions, matrix editing and localStorage persistence/reset.
+Tests cover matrix construction and orientation, the independently checked `[210, 100, 100]` example, zero demand, cycles, singular and invalid models, numerical conditioning, capacity/inventory severity, LP trade-offs and shortage semantics, the compact seed dimensions and reproducibility, serverless functions, matrix editing, and localStorage migration/reset.
 
 The Mathematical Explorer also sends seeded invalid-model examples to the active solver, so singularity, dimension, and coefficient validation can be observed in the running app. Resource labels are descriptive metadata; the optimiser currently constrains department capacity and external unmet demand, not shared cross-department labour or equipment pools.
 

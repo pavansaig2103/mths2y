@@ -1,6 +1,6 @@
 import { buildSeedDataset } from './seedBuilder';
 
-export const DATASET_VERSION = 1;
+export const DATASET_VERSION = 2;
 export const STORAGE_KEY = 'aurelia-industrial-demo';
 let memoryDataset;
 

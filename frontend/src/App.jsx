@@ -3,10 +3,10 @@ import { NavLink, Route, Routes, useLocation } from 'react-router-dom';
 import {
   Activity, AlertTriangle, ArrowRight, Boxes, ChartNoAxesCombined, Check, Copy, Database,
   ChevronRight, CircleHelp, ClipboardList, Download, Factory, GitBranch, Layers3, Pencil,
-  LayoutDashboard, LoaderCircle, Menu, Plus, RefreshCw, Save, Sigma, Trash2, TrendingUp,
+  LayoutDashboard, LoaderCircle, Menu, Plus, RefreshCw, Save, Sigma, Trash2,
 } from 'lucide-react';
 import {
-  Area, AreaChart, Bar, BarChart, CartesianGrid, Cell, Pie, PieChart, ResponsiveContainer,
+  Area, AreaChart, Bar, BarChart, CartesianGrid, ResponsiveContainer,
   Tooltip, XAxis, YAxis,
 } from 'recharts';
 import { Background, Controls, ReactFlow } from '@xyflow/react';
@@ -17,7 +17,8 @@ import MathInsight from './MathInsight';
 
 const navGroups = [
   { title: 'WORKSPACE', links: [
-    { to: '/', label: 'Overview', icon: LayoutDashboard },
+    { to: '/', label: 'Home', icon: LayoutDashboard },
+    { to: '/overview', label: 'Overview', icon: ChartNoAxesCombined },
     { to: '/departments', label: 'Departments', icon: Factory },
     { to: '/matrix', label: 'Dependency matrix', icon: Layers3 },
     { to: '/demand', label: 'Demand planning', icon: ClipboardList },
@@ -86,7 +87,7 @@ function Shell({ children, title, subtitle, action }) {
   return <div className="app-shell">
     <aside className={`sidebar ${mobileOpen ? 'sidebar-open' : ''}`}>
       <div className="brand"><div className="brand-symbol"><Activity size={19} /></div><span>factor<small>PRODUCTION INTELLIGENCE</small></span></div>
-      <div className="workspace-switch"><div className="workspace-icon">A</div><span>Aurelia Industrial<small>Company simulation</small></span><ChevronRight size={15} /></div>
+      <div className="workspace-switch"><div className="workspace-icon">A</div><span>Aurelia Motor Works<small>Sample production plan</small></span><ChevronRight size={15} /></div>
       <nav>{navGroups.map((group) => <div className="nav-group" key={group.title}><span className="nav-caption">{group.title}</span>
         {group.links.map(({ to, label, icon: Icon }) => <NavLink onClick={() => setMobileOpen(false)} to={to} end={to === '/'} className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`} key={to}><Icon size={17} /><span>{label}</span>{to === '/analysis' && <span className="nav-live" />}</NavLink>)}
       </div>)}</nav>
@@ -95,7 +96,9 @@ function Shell({ children, title, subtitle, action }) {
     {mobileOpen && <button aria-label="Close navigation" className="mobile-scrim" onClick={() => setMobileOpen(false)} />}
     <main className="main-shell">
       <header className="topbar"><button className="mobile-menu" aria-label="Open navigation" onClick={() => setMobileOpen(true)}><Menu size={19} /></button><div className="breadcrumb"><span>Workspace</span><ChevronRight size={14} /><b>{active?.label || 'Overview'}</b></div><div className="topbar-right">
-        <label className="workflow-switch"><span>WORKFLOW</span><select aria-label="Production workflow" value={modelId} onChange={onWorkflowChange}>{models.data.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
+        {models.data.length > 1
+          ? <label className="workflow-switch"><span>WORKFLOW</span><select aria-label="Production workflow" value={modelId} onChange={onWorkflowChange}>{models.data.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
+          : models.data[0] && <span className="workflow-label">{models.data[0].name}</span>}
         <span className={`connection ${apiHealth.error ? 'connection-down' : ''}`}><span />{connectionLabel}</span>
         <button className="reset-demo" type="button" onClick={onReset}><RefreshCw size={13} />Reset demo</button>
         <div className="avatar">AI</div>
@@ -119,81 +122,85 @@ function EmptyState({ title, body, to, label }) {
 
 function Insight(props) { return <MathInsight {...props} />; }
 
+function LandingPage() {
+  return <Shell title="Welcome to Aurelia Motor Works" subtitle="Production planning, made clear.">
+    <section className="landing-hero">
+      <div className="landing-copy">
+        <span className="landing-kicker">AURELIA MOTOR WORKS · PLANNING WORKSPACE</span>
+        <h2>Know what to make, what you need, and where capacity is tight.</h2>
+        <p>Start with a small motor-production example. Follow customer demand through six departments, then review the production and stock impact.</p>
+        <div className="landing-actions">
+          <NavLink className="button button-primary" to="/overview">Open production overview <ArrowRight size={16} /></NavLink>
+          <NavLink className="button button-secondary" to="/analysis">Go to production analysis</NavLink>
+        </div>
+        <div className="landing-summary"><span>6 departments</span><i /><span>3 products</span><i /><span>9 sample orders</span></div>
+      </div>
+      <div className="landing-illustration" aria-label="Production flow: customer order to motor assembly to delivery">
+        <span className="illustration-label">ONE PLAN FROM ORDER TO DELIVERY</span>
+        <div className="illustration-node"><span className="illustration-number">01</span><div><b>Customer orders</b><small>What customers need</small></div><ClipboardList size={20} /></div>
+        <div className="illustration-connector" />
+        <div className="illustration-node"><span className="illustration-number">02</span><div><b>Production plan</b><small>Inputs and output by department</small></div><Layers3 size={20} /></div>
+        <div className="illustration-connector" />
+        <div className="illustration-node"><span className="illustration-number">03</span><div><b>Capacity check</b><small>Stock, workload and constraints</small></div><ChartNoAxesCombined size={20} /></div>
+      </div>
+    </section>
+    <div className="landing-features">
+      <article><span className="feature-icon blue-feature"><Layers3 size={18} /></span><h3>See each production step</h3><p>Follow six clearly named departments in a single editable input matrix.</p></article>
+      <article><span className="feature-icon amber-feature"><Boxes size={18} /></span><h3>Understand the result</h3><p>Separate gross production needs from available stock and capacity.</p></article>
+      <article><span className="feature-icon green-feature"><Activity size={18} /></span><h3>Try a practical change</h3><p>Compare a few focused scenarios without changing the baseline plan.</p></article>
+    </div>
+  </Shell>;
+}
+
 function Dashboard() {
   const overview = useRemote('/overview', null);
   const history = useRemote('/calculations');
   const capacity = useRemote('/capacity', null);
-  const model = useRemote('/dependencies', { departmentOrder: [], values: [] });
-  const departments = useRemote('/departments');
   const demand = useRemote('/demand');
-  const inventory = useRemote('/inventory');
   const scenarios = useRemote('/scenarios');
-  const company = useRemote('/company', null);
   const data = overview.data;
   const analysis = capacity.data?.items || [];
-  const totalGross = data?.latestCalculation?.productionVector?.reduce((s, value) => s + value, 0) || 0;
-  const capacityData = analysis.map((row) => ({ name: row.name, Required: row.netProduction, Capacity: row.capacity, Utilisation: row.utilisation || 0 }));
-  const mixData = analysis.map((row, index) => ({ name: row.name, value: row.grossRequirement, color: ['#83c5be', '#5b9da9', '#aac9c8', '#7aafbb', '#d4b680'][index % 5] })).filter((row) => row.value > 0);
-  const recent = history.data.slice(0, 4);
-  const nameById = new Map(departments.data.map((item) => [item._id, item.name]));
-  const dependencies = (model.data.values || []).flatMap((row, i) => row.map((coefficient, j) => coefficient > 0 ? {
-    supplier: model.data.departmentOrder[i],
-    consumer: model.data.departmentOrder[j],
-    coefficient,
-  } : null).filter(Boolean));
-  const bottleneckCount = analysis.filter((row) => row.status === 'exceeding').length;
-  const inventoryShortages = analysis.filter((row) => row.usableInventory < row.grossRequirement).length;
+  const grossTotal = data?.latestCalculation?.productionVector?.reduce((sum, value) => sum + value, 0) || 0;
+  const capacityData = analysis.map((row) => ({ name: row.name, Required: row.netProduction, Capacity: row.capacity }));
+  const bottlenecks = bottleneckCount(analysis);
   const demandTrend = Object.values(demand.data.reduce((acc, item) => {
     acc[item.period] = acc[item.period] || { period: item.period, Demand: 0 };
     acc[item.period].Demand += item.quantity;
     return acc;
   }, {})).sort((a, b) => a.period.localeCompare(b.period));
-  const inventoryData = inventory.data.slice(0, 8).map((item) => ({
-    name: item.code, Available: Math.max(0, item.inventory - item.reserved), Reserved: item.reserved,
-  }));
-  return <Shell title="Production overview" subtitle="A live view of demand, production requirements and operational constraints." action={<NavLink className="button button-primary" to="/analysis"><Sigma size={16} />Run calculation</NavLink>}>
-    <Notice error={overview.error || history.error || capacity.error || model.error || departments.error || demand.error || inventory.error || scenarios.error || company.error} onRetry={() => { overview.refresh(); history.refresh(); capacity.refresh(); model.refresh(); departments.refresh(); demand.refresh(); inventory.refresh(); scenarios.refresh(); company.refresh(); }} />
-    {!overview.loading && data?.departmentCount === 0 ? <EmptyState title="Start with your production model" body="Add departments, define their input relationships, and enter external demand to see real planning insights here." to="/departments" label="Configure departments" /> :
-    <><div className="company-banner"><div><span>OPERATING COMPANY</span><strong>{company.data?.name || 'Aurelia Industrial Manufacturing Group'}</strong><small>{company.data?.description || 'Integrated industrial systems and equipment manufacturing'}</small></div><div><span>ACTIVE WORKFLOW</span><strong>{company.data?.modelName || 'Loading production workflow'}</strong><small>{company.data?.activityUnit || 'Workflow activity units'}</small></div></div>
-    <div className="stat-grid">
-      <StatCard label="Departments in workflow" value={data?.departmentCount ?? '—'} note={`${number(data?.activeModelCount)} active workflows · ${number(data?.productLineCount)} product lines`} icon={Factory} />
-      <StatCard label="External customer demand" value={number(data?.demandTotal)} note={`Across ${demand.data.length} customer orders`} icon={ClipboardList} />
-      <StatCard label="Gross production" value={data?.latestCalculation ? number(totalGross) : '—'} note={data?.latestCalculation ? `${data.latestCalculation.period} · calculated model run` : 'Run a calculation'} icon={Layers3} />
-      <StatCard label="Capacity alerts" value={capacity.data ? bottleneckCount : '—'} note={capacity.data ? `${inventoryShortages} inventory gaps` : 'Run a calculation'} icon={AlertTriangle} alert={bottleneckCount > 0} />
+  const currentDemand = data?.demandTotal || 0;
+  const currentMonthDemand = demand.data.filter((item) => item.period === new Date().toISOString().slice(0, 7))
+    .reduce((sum, item) => sum + item.quantity, 0);
+  return <Shell title="Production overview" subtitle="A concise view of this month’s orders, production needs, and available capacity." action={<NavLink className="button button-primary" to="/analysis"><Sigma size={16} />Run calculation</NavLink>}>
+    <Notice error={overview.error || history.error || capacity.error || demand.error || scenarios.error} onRetry={() => { overview.refresh(); history.refresh(); capacity.refresh(); demand.refresh(); scenarios.refresh(); }} />
+    <div className="overview-banner"><div><span>ACTIVE PRODUCTION PLAN</span><strong>{data?.departmentCount ?? '—'} departments · {data?.selectedProductCount ?? '—'} motor products</strong></div><NavLink to="/network">View production flow <ArrowRight size={15} /></NavLink></div>
+    <div className="stat-grid overview-stats">
+      <StatCard label="Customer orders" value={number(currentDemand)} note={`${demand.data.length} orders across 3 months`} icon={ClipboardList} />
+      <StatCard label="This month’s demand" value={number(currentMonthDemand)} note="Finished motors requested" icon={Boxes} />
+      <StatCard label="Capacity bottlenecks" value={capacity.data ? bottlenecks : '—'} note="Based on the latest calculation" icon={AlertTriangle} alert={bottlenecks > 0} />
     </div>
-    <div className="dashboard-grid">
-      <Panel title="Required production vs capacity" detail="Department-level units" className="span-two">
-        {capacityData.length ? <div className="chart-wrap"><ResponsiveContainer width="100%" height="100%"><BarChart data={capacityData} margin={{ top: 8, right: 12, left: -18, bottom: 0 }}><CartesianGrid stroke="#ffffff12" vertical={false} /><XAxis dataKey="name" tick={{ fill: '#9eb2b9', fontSize: 11 }} axisLine={false} tickLine={false} /><YAxis tick={{ fill: '#738c95', fontSize: 10 }} axisLine={false} tickLine={false} /><Tooltip contentStyle={tooltipStyle} /><Bar dataKey="Required" fill="#83c5be" radius={[4, 4, 0, 0]} /><Bar dataKey="Capacity" fill="#365965" radius={[4, 4, 0, 0]} /></BarChart></ResponsiveContainer></div> : <ChartEmpty message="Run a calculation to see actual requirements against available capacity." />}
-        <div className="chart-legend"><span><i className="legend-teal" />Required production</span><span><i className="legend-muted" />Available capacity</span></div>
+    <div className="dashboard-grid overview-grid">
+      <Panel title="Production needed vs capacity" detail="Blue = production needed · amber = available capacity">
+        {capacityData.length ? <div className="chart-wrap"><ResponsiveContainer width="100%" height="100%"><BarChart data={capacityData} layout="vertical" margin={{ top: 4, right: 12, left: 0, bottom: 0 }}><CartesianGrid stroke="#e2e8f0" horizontal={false} /><XAxis type="number" tick={{ fill: '#64748b', fontSize: 10 }} axisLine={false} tickLine={false} /><YAxis type="category" dataKey="name" width={112} interval={0} tick={{ fill: '#475569', fontSize: 9 }} axisLine={false} tickLine={false} /><Tooltip contentStyle={tooltipStyle} /><Bar dataKey="Required" name="Production needed" fill="#2563eb" radius={[0, 4, 4, 0]} /><Bar dataKey="Capacity" name="Available capacity" fill="#e39a32" radius={[0, 4, 4, 0]} /></BarChart></ResponsiveContainer></div> : <ChartEmpty message="Run a calculation to compare production needs with capacity." />}
+        <div className="chart-legend"><span><i className="legend-blue" />Production needed</span><span><i className="legend-amber" />Available capacity</span></div>
       </Panel>
-      <Panel title="Production mix" detail="Gross requirement by department">
-        {mixData.length ? <div className="donut-wrap"><ResponsiveContainer width="100%" height="100%"><PieChart><Pie data={mixData} innerRadius={61} outerRadius={86} paddingAngle={3} dataKey="value" stroke="none">{mixData.map((entry) => <Cell key={entry.name} fill={entry.color} />)}</Pie><Tooltip contentStyle={tooltipStyle} /></PieChart></ResponsiveContainer><div className="donut-label"><strong>{number(totalGross)}</strong><small>TOTAL UNITS</small></div></div> : <ChartEmpty message="Production distribution appears after your first calculation." />}
-        <div className="mix-legend">{mixData.slice(0, 4).map((row) => <div key={row.name}><i style={{ background: row.color }} /><span>{row.name}</span><b>{number(row.value)}</b></div>)}</div>
+      <Panel title="Recent calculations" detail="Your latest saved production runs">
+        {history.data.length ? <div className="history-list">{history.data.slice(0, 3).map((item, index) => <div className="history-row" key={item._id}><div className="history-index">{String(index + 1).padStart(2, '0')}</div><div><strong>{item.period} production plan</strong><small>{new Date(item.createdAt).toLocaleDateString()}</small></div><div className="history-total">{number(item.productionVector.reduce((sum, value) => sum + value, 0))}<small>units required</small></div></div>)}</div> : <ChartEmpty message="Saved calculations will appear here." />}
+        <NavLink className="subtle-link" to="/analysis">View production analysis <ArrowRight size={14} /></NavLink>
       </Panel>
-      <Panel title="Recent calculations" detail="Reproducible model runs" className="span-two">
-        {recent.length ? <div className="history-list">{recent.map((item, index) => <div className="history-row" key={item._id}><div className="history-index">{String(index + 1).padStart(2, '0')}</div><div><strong>Production requirements</strong><small>{new Date(item.createdAt).toLocaleString()}</small></div><div className="history-total">{number(item.productionVector.reduce((s, value) => s + value, 0))}<small>gross units</small></div><span className="status-pill status-complete"><Check size={12} />Complete</span></div>)}</div> : <ChartEmpty message="Saved calculation runs will appear here." />}
+      <Panel title="Customer demand by month" detail="Order quantities for the selected planning period">
+        {demandTrend.length ? <div className="chart-wrap"><ResponsiveContainer width="100%" height="100%"><AreaChart data={demandTrend} margin={{ top: 9, right: 12, left: -12, bottom: 0 }}><defs><linearGradient id="demandFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#2563eb" stopOpacity={0.22} /><stop offset="95%" stopColor="#2563eb" stopOpacity={0} /></linearGradient></defs><CartesianGrid stroke="#e2e8f0" vertical={false} /><XAxis dataKey="period" tick={{ fill: '#475569', fontSize: 10 }} axisLine={false} tickLine={false} /><YAxis tick={{ fill: '#64748b', fontSize: 10 }} axisLine={false} tickLine={false} /><Tooltip contentStyle={tooltipStyle} /><Area type="monotone" dataKey="Demand" name="Customer demand" stroke="#2563eb" fill="url(#demandFill)" strokeWidth={2} /></AreaChart></ResponsiveContainer></div> : <ChartEmpty message="Customer demand will appear here." />}
       </Panel>
-      <Panel title="Planning health" detail="Model readiness">
-        <div className="health-list"><HealthRow label="Department model" value={data?.departmentCount ? 'Configured' : 'Not configured'} ok={data?.departmentCount > 0} /><HealthRow label="Calculation history" value={data?.latestCalculation ? 'Available' : 'Awaiting first run'} ok={!!data?.latestCalculation} /><HealthRow label="Saved scenarios" value={data?.scenarioCount ? `${data.scenarioCount} saved` : 'None yet'} ok={data?.scenarioCount > 0} /></div>
-        <NavLink className="subtle-link" to="/scenarios">Compare scenarios <ArrowRight size={14} /></NavLink>
+      <Panel title="Explore the plan" detail="Go directly to the task you want to work on">
+        <div className="quick-links">
+          <NavLink to="/demand"><span><b>Manage customer demand</b><small>Add or update motor orders</small></span><ArrowRight size={15} /></NavLink>
+          <NavLink to="/matrix"><span><b>Review production inputs</b><small>See what each department needs</small></span><ArrowRight size={15} /></NavLink>
+          <NavLink to="/inventory"><span><b>Check stock and capacity</b><small>Find shortages and bottlenecks</small></span><ArrowRight size={15} /></NavLink>
+          <NavLink to="/scenarios"><span><b>Compare a scenario</b><small>Test a change without altering the plan</small></span><ArrowRight size={15} /></NavLink>
+        </div>
+        {data?.latestCalculation && <div className="overview-total"><span>Latest gross production requirement</span><b>{number(grossTotal)}</b></div>}
       </Panel>
-      <Panel title="Dependency network" detail={`${model.data.departmentOrder?.length || 0} model activities · ${dependencies.length} active links`}>
-        {dependencies.length ? <><div className="dependency-preview">{dependencies.slice(0, 3).map((edge) => <div key={`${edge.supplier}-${edge.consumer}`}><span>{nameById.get(edge.supplier) || 'Supplier'}</span><ArrowRight size={12} /><span>{nameById.get(edge.consumer) || 'Output'}</span><b>{number(edge.coefficient)}</b></div>)}</div><NavLink className="subtle-link" to="/network">Explore production flows <ArrowRight size={14} /></NavLink></> : <><ChartEmpty message="No non-zero input links in the saved coefficient matrix." /><NavLink className="subtle-link" to="/matrix">Configure dependencies <ArrowRight size={14} /></NavLink></>}
-      </Panel>
-      <Panel title="Customer demand trend" detail="Scheduled external orders by planning period">
-        {demandTrend.length ? <div className="chart-wrap"><ResponsiveContainer width="100%" height="100%"><AreaChart data={demandTrend} margin={{ top: 9, right: 12, left: -18, bottom: 0 }}><defs><linearGradient id="demandFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#83c5be" stopOpacity={0.3} /><stop offset="95%" stopColor="#83c5be" stopOpacity={0} /></linearGradient></defs><CartesianGrid stroke="#ffffff12" vertical={false} /><XAxis dataKey="period" tick={{ fill: '#9eb2b9', fontSize: 10 }} axisLine={false} tickLine={false} /><YAxis tick={{ fill: '#738c95', fontSize: 10 }} axisLine={false} tickLine={false} /><Tooltip contentStyle={tooltipStyle} /><Area type="monotone" dataKey="Demand" stroke="#83c5be" fill="url(#demandFill)" strokeWidth={2} /></AreaChart></ResponsiveContainer></div> : <ChartEmpty message="Customer order lines will appear by planning period." />}
-      </Panel>
-      <Panel title="Inventory availability" detail="Usable stock versus reserved units">
-        {inventoryData.length ? <div className="chart-wrap"><ResponsiveContainer width="100%" height="100%"><BarChart data={inventoryData} margin={{ top: 8, right: 5, left: -18, bottom: 0 }}><CartesianGrid stroke="#ffffff12" vertical={false} /><XAxis dataKey="name" tick={{ fill: '#9eb2b9', fontSize: 9 }} axisLine={false} tickLine={false} /><YAxis tick={{ fill: '#738c95', fontSize: 10 }} axisLine={false} tickLine={false} /><Tooltip contentStyle={tooltipStyle} /><Bar dataKey="Available" stackId="stock" fill="#83c5be" /><Bar dataKey="Reserved" stackId="stock" fill="#d4b680" /></BarChart></ResponsiveContainer></div> : <ChartEmpty message="Inventory distribution is unavailable for this workflow." />}
-      </Panel>
-      <Panel title="Saved scenario comparisons" detail={`${scenarios.data.length} independent what-if cases`}>
-        {scenarios.data.length ? <div className="scenario-list dashboard-scenario-list">{scenarios.data.slice(0, 4).map((item) => <div className="scenario-item" key={item._id}><span className="scenario-badge"><TrendingUp size={14} /></span><span className="dashboard-scenario-name"><b>{item.name}</b><small>{number(item.calculation.productionVector.reduce((sum, value) => sum + value, 0))} gross activity · {item.period}</small></span><span className={`risk-label ${item.optimisation.unmetDemandVector.some((value) => value > 0) ? 'critical' : 'normal'}`}>{item.optimisation.unmetDemandVector.some((value) => value > 0) ? 'shortfall' : 'feasible'}</span></div>)}</div> : <ChartEmpty message="Save a what-if case to compare planning outcomes." />}
-        <NavLink className="subtle-link" to="/scenarios">Open scenario planner <ArrowRight size={14} /></NavLink>
-      </Panel>
-      <Panel title="Workflow comparison" detail="Serverless calculations across all production models">
-        <WorkflowComparison />
-      </Panel>
-    </div></>}
+    </div>
   </Shell>;
 }
 
@@ -203,16 +210,8 @@ function StatCard({ label, value, note, icon: Icon, alert }) {
 function Panel({ title, detail, children, className = '' }) { return <section className={`panel ${className}`}><div className="panel-heading"><div><h2>{title}</h2><p>{detail}</p></div><span className="panel-dot" /></div>{children}</section>; }
 function HealthRow({ label, value, ok }) { return <div className="health-row"><i className={ok ? 'health-ok' : ''} /><span>{label}</span><small>{value}</small></div>; }
 function ChartEmpty({ message }) { return <div className="chart-empty"><ChartNoAxesCombined size={23} /><span>{message}</span></div>; }
-function WorkflowComparison() {
-  const comparison = useRemote('/workflow-comparison');
-  return comparison.data.length ? <div className="workflow-comparison">{comparison.data.map((item) => <div key={item.id}>
-    <span><b>{item.code}</b><small>{item.name}</small></span>
-    <span><b>{number(item.demandTotal)}</b><small>external demand</small></span>
-    <span><b>{item.bottleneckCount}</b><small>bottlenecks</small></span>
-    <NavLink to="/explorer" title={`Inspect ${item.name}`}><ArrowRight size={14} /></NavLink>
-  </div>)}</div> : <ChartEmpty message={comparison.error || 'Calculating the saved model for each production workflow.'} />;
-}
-const tooltipStyle = { background: '#132b33', border: '1px solid #ffffff1c', borderRadius: 8, color: '#e6f0f0', fontSize: 12 };
+function bottleneckCount(rows) { return rows.filter((row) => row.status === 'exceeding').length; }
+const tooltipStyle = { background: '#ffffff', border: '1px solid #cbd5e1', borderRadius: 8, color: '#0f172a', fontSize: 12 };
 function number(value) { return Number.isFinite(value) ? new Intl.NumberFormat(undefined, { maximumFractionDigits: 2 }).format(value) : '0'; }
 
 function DepartmentPage() {
@@ -525,7 +524,7 @@ function InventoryPage() {
     {message && <div className="notice success-notice"><Check size={15} />{message}</div>}
     <div className="dashboard-grid">
       <Panel title="Capacity load by department" detail="Net production requirement versus configured capacity" className="span-two">
-        {capacity.data ? <div className="chart-wrap"><ResponsiveContainer width="100%" height="100%"><BarChart data={chartData} margin={{ top: 8, right: 12, left: -18, bottom: 0 }}><CartesianGrid stroke="#ffffff12" vertical={false} /><XAxis dataKey="name" tick={{ fill: '#9eb2b9', fontSize: 11 }} axisLine={false} tickLine={false} /><YAxis tick={{ fill: '#738c95', fontSize: 10 }} axisLine={false} tickLine={false} /><Tooltip contentStyle={tooltipStyle} /><Bar dataKey="Required" fill="#d4b680" radius={[4, 4, 0, 0]} /><Bar dataKey="Capacity" fill="#365965" radius={[4, 4, 0, 0]} /></BarChart></ResponsiveContainer></div> : <ChartEmpty message="Run a production calculation to compare actual requirements with capacity." />}
+        {capacity.data ? <div className="chart-wrap"><ResponsiveContainer width="100%" height="100%"><BarChart data={chartData} margin={{ top: 8, right: 12, left: -18, bottom: 0 }}><CartesianGrid stroke="#e2e8f0" vertical={false} /><XAxis dataKey="name" tick={{ fill: '#475569', fontSize: 11 }} axisLine={false} tickLine={false} /><YAxis tick={{ fill: '#64748b', fontSize: 10 }} axisLine={false} tickLine={false} /><Tooltip contentStyle={tooltipStyle} /><Bar dataKey="Required" name="Production needed" fill="#2563eb" radius={[4, 4, 0, 0]} /><Bar dataKey="Capacity" name="Available capacity" fill="#e39a32" radius={[4, 4, 0, 0]} /></BarChart></ResponsiveContainer></div> : <ChartEmpty message="Run a production calculation to compare actual requirements with capacity." />}
       </Panel>
       <Panel title="Operational interpretation" detail="Gross model requirement and inventory are distinct">
         <div className="interpretation"><div><span className="interpretation-dot amber" /><span><b>Gross requirement</b><small>Full output needed by the input-output model.</small></span></div><div><span className="interpretation-dot teal" /><span><b>Usable inventory</b><small>Stock available after reserved quantities.</small></span></div><div><span className="interpretation-dot blue" /><span><b>Net production</b><small>Gross need less usable inventory, floored at zero.</small></span></div><p>Inventory adjustments are an operational estimate; the unconstrained input-output solution is retained unchanged for mathematical transparency.</p></div>
@@ -549,7 +548,7 @@ function NetworkPage() {
     const output = [];
     departmentOrder.forEach((supplier, i) => departmentOrder.forEach((consumer, j) => {
       const coefficient = values[i]?.[j] || 0;
-      if (coefficient > 0) output.push({ id: `${supplier}-${consumer}`, source: supplier, target: consumer, label: number(coefficient), animated: false, style: { stroke: '#83c5be', strokeWidth: Math.min(4, 1 + coefficient) }, labelStyle: { fill: '#d9e7e7', fontSize: 11 }, labelBgStyle: { fill: '#16323a' }, markerEnd: { type: 'arrowclosed', color: '#83c5be' } });
+      if (coefficient > 0) output.push({ id: `${supplier}-${consumer}`, source: supplier, target: consumer, label: number(coefficient), animated: false, style: { stroke: '#2563eb', strokeWidth: Math.min(4, 1 + coefficient) }, labelStyle: { fill: '#334155', fontSize: 11 }, labelBgStyle: { fill: '#ffffff' }, markerEnd: { type: 'arrowclosed', color: '#2563eb' } });
     }));
     return output;
   }, [config.data]);
@@ -557,7 +556,7 @@ function NetworkPage() {
     <Notice error={departments.error || config.error} onRetry={() => { departments.refresh(); config.refresh(); }} />
     <Insight title="Material flow direction" equation="Aᵢⱼ > 0  ⇒  department i → department j" explanation="An arrow points from the supplying department in a matrix row to the consuming department in a matrix column. The edge label is the coefficient: input units per output unit." variables={[[`Aᵢⱼ`, 'edge coefficient from supplier i to consumer j'], ['Arrow', 'input supplier → dependent output']]} />
     <Panel title="Interdepartmental flow map" detail={`${nodes.length} active departments · ${edges.length} non-zero dependencies`}>
-      {nodes.length ? <div className="flow-container"><ReactFlow nodes={nodes} edges={edges} fitView fitViewOptions={{ padding: 0.2 }} nodesDraggable={false} nodesConnectable={false} elementsSelectable={false}><Background color="#ffffff10" gap={24} /><Controls /></ReactFlow>{!edges.length && <div className="flow-empty">No non-zero dependencies yet. Add coefficients in the <NavLink to="/matrix">dependency matrix</NavLink>.</div>}</div> : <EmptyState title="No departments to map" body="Add active departments and define a dependency matrix to visualise the production network." to="/departments" label="Add departments" />}
+      {nodes.length ? <div className="flow-container"><ReactFlow nodes={nodes} edges={edges} fitView fitViewOptions={{ padding: 0.2 }} nodesDraggable={false} nodesConnectable={false} elementsSelectable={false}><Background color="#cbd5e1" gap={24} /><Controls /></ReactFlow>{!edges.length && <div className="flow-empty">No non-zero dependencies yet. Add coefficients in the <NavLink to="/matrix">dependency matrix</NavLink>.</div>}</div> : <EmptyState title="No departments to map" body="Add active departments and define a dependency matrix to visualise the production network." to="/departments" label="Add departments" />}
     </Panel>
   </Shell>;
 }
@@ -680,7 +679,7 @@ function ScenariosPage() {
     </div>
     {scenario && <Panel title="Baseline versus scenario" detail="Gross department production requirement comparison">
       {!baseline && <div className="notice warning-notice"><AlertTriangle size={15} /><span>The active department set has changed since this scenario was created. Historical scenario results remain available, but the current baseline is not directly comparable.</span></div>}
-      {compareData.length ? <div className="chart-wrap scenario-chart"><ResponsiveContainer width="100%" height="100%"><BarChart data={compareData} margin={{ top: 10, right: 12, left: -18, bottom: 0 }}><CartesianGrid stroke="#ffffff12" vertical={false} /><XAxis dataKey="name" tick={{ fill: '#9eb2b9', fontSize: 11 }} axisLine={false} tickLine={false} /><YAxis tick={{ fill: '#738c95', fontSize: 10 }} axisLine={false} tickLine={false} /><Tooltip contentStyle={tooltipStyle} /><Bar dataKey="Baseline" fill="#436772" radius={[4, 4, 0, 0]} /><Bar dataKey="Scenario" fill="#83c5be" radius={[4, 4, 0, 0]} /></BarChart></ResponsiveContainer></div> : <ChartEmpty message="No comparable departments in this scenario." />}
+      {compareData.length ? <div className="chart-wrap scenario-chart"><ResponsiveContainer width="100%" height="100%"><BarChart data={compareData} margin={{ top: 10, right: 12, left: -18, bottom: 0 }}><CartesianGrid stroke="#e2e8f0" vertical={false} /><XAxis dataKey="name" tick={{ fill: '#475569', fontSize: 11 }} axisLine={false} tickLine={false} /><YAxis tick={{ fill: '#64748b', fontSize: 10 }} axisLine={false} tickLine={false} /><Tooltip contentStyle={tooltipStyle} /><Bar dataKey="Baseline" fill="#94a3b8" radius={[4, 4, 0, 0]} /><Bar dataKey="Scenario" fill="#2563eb" radius={[4, 4, 0, 0]} /></BarChart></ResponsiveContainer></div> : <ChartEmpty message="No comparable departments in this scenario." />}
       {scenarioRows.length > 0 && <div className="table-wrap"><table className="data-table"><thead><tr><th>Department</th><th>Baseline utilisation</th><th>Scenario utilisation</th><th>Baseline bottleneck</th><th>Scenario bottleneck</th><th>Baseline LP plan</th><th>Scenario LP plan</th><th>Baseline unmet</th><th>Scenario unmet</th></tr></thead><tbody>{scenarioRows.map((row) => <tr key={row.id}><td><b>{row.name}</b></td><td>{row.baseline?.utilisation == null ? '∞' : `${number(row.baseline.utilisation)}%`}</td><td>{row.modified?.utilisation == null ? '∞' : `${number(row.modified.utilisation)}%`}</td><td><span className={`risk-label ${row.baseline?.severity || 'normal'}`}>{row.baseline?.severity || '—'}</span></td><td><span className={`risk-label ${row.modified?.severity || 'normal'}`}>{row.modified?.severity || '—'}</span></td><td>{number(row.baselineProduction)}</td><td>{number(row.scenarioProduction)}</td><td>{number(row.baselineUnmet)}</td><td>{number(row.scenarioUnmet)}</td></tr>)}</tbody></table></div>}
       {scenario.optimisation && <div className="objective-note">Stored baseline and scenario LPs use their independent capacity and inventory inputs; their outputs do not alter the gross matrix solutions above.</div>}
     </Panel>}
@@ -704,7 +703,8 @@ export function WorkspaceProvider({ children }) {
 function ApplicationRoutes() {
   const { modelId } = useWorkspace();
   return <Routes key={modelId}>
-    <Route path="/" element={<Dashboard />} />
+    <Route path="/" element={<LandingPage />} />
+    <Route path="/overview" element={<Dashboard />} />
     <Route path="/departments" element={<DepartmentPage />} />
     <Route path="/matrix" element={<MatrixPage />} />
     <Route path="/demand" element={<DemandPage />} />
@@ -713,7 +713,7 @@ function ApplicationRoutes() {
     <Route path="/inventory" element={<InventoryPage />} />
     <Route path="/network" element={<NetworkPage />} />
     <Route path="/scenarios" element={<ScenariosPage />} />
-    <Route path="*" element={<Dashboard />} />
+    <Route path="*" element={<LandingPage />} />
   </Routes>;
 }
 

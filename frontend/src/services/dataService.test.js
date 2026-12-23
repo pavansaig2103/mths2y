@@ -16,7 +16,7 @@ describe('browser production data workflows', () => {
     }));
   });
 
-  it('persists demand CRUD and workflow-specific department membership', async () => {
+  it('persists demand CRUD and keeps optional departments out of the active production plan', async () => {
     const departments = (await get('/departments')).data;
     const distribution = departments.find((item) => item._id === 'distribution');
     const created = (await post('/demand', {
@@ -38,9 +38,8 @@ describe('browser production data workflows', () => {
     expect(added.active).toBe(false);
     expect((await get('/dependencies')).data.departmentOrder).not.toContain(added.id);
 
-    await post('/workspace', { activeModelId: 'hydraulic-pumps' });
-    expect((await get('/dependencies')).data.modelId).toBe('hydraulic-pumps');
-    await post('/workspace', { activeModelId: 'industrial-motors' });
+    expect((await get('/dependencies')).data.modelId).toBe('industrial-motors');
+    expect((await get('/dependencies')).data.departmentOrder).toContain('distribution');
     expect((await get('/dependencies')).data.modelId).toBe('industrial-motors');
   });
 

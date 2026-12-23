@@ -5,17 +5,17 @@ import { solveProductionModel } from '../shared/mathEngine.mjs';
 
 test('Aurelia seed has the requested scale and all seeded results are reproducible', () => {
   const dataset = buildSeedDataset();
-  assert.equal(dataset.company.name, 'AURELIA INDUSTRIAL MANUFACTURING GROUP');
-  assert.equal(dataset.departments.length, 18);
-  assert.equal(dataset.products.length, 12);
-  assert.ok(dataset.models.length >= 4);
-  assert.ok(dataset.models.reduce((sum, model) => sum + model.edges.length, 0) >= 60);
-  assert.equal(dataset.demand.length, 100);
-  assert.ok(dataset.inventoryRecords.length >= 50);
-  assert.ok(dataset.capacityRecords.length >= 50);
-  assert.equal(dataset.history.length, 30);
-  assert.equal(dataset.scenarios.length, 15);
-  assert.equal(dataset.optimisationCases.length, 10);
+  assert.equal(dataset.company.name, 'AURELIA MOTOR WORKS');
+  assert.equal(dataset.departments.length, 6);
+  assert.equal(dataset.products.length, 3);
+  assert.equal(dataset.models.length, 1);
+  assert.equal(dataset.models[0].edges.length, 6);
+  assert.equal(dataset.demand.length, 9);
+  assert.equal(dataset.inventoryRecords.length, 6);
+  assert.equal(dataset.capacityRecords.length, 6);
+  assert.equal(dataset.history.length, 3);
+  assert.equal(dataset.scenarios.length, 3);
+  assert.equal(dataset.optimisationCases.length, 3);
   assert.equal(dataset.validationExamples.length, 3);
 
   for (const model of dataset.models) {
