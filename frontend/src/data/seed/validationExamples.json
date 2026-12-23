@@ -1,0 +1,23 @@
+[
+  {
+    "id":"singular-system",
+    "name":"Singular system",
+    "description":"A unit self-input makes I − A singular, so no unique production vector exists.",
+    "request":{"departmentOrder":["Test activity"],"inputMatrix":[[1]],"demandVector":[10]},
+    "expectedError":"singular"
+  },
+  {
+    "id":"non-square-matrix",
+    "name":"Mismatched matrix dimensions",
+    "description":"Two departments require a 2 × 2 input matrix and a two-entry demand vector.",
+    "request":{"departmentOrder":["Input","Output"],"inputMatrix":[[0]],"demandVector":[0,10]},
+    "expectedError":"square"
+  },
+  {
+    "id":"negative-coefficient",
+    "name":"Prohibited negative input coefficient",
+    "description":"Standard physical input requirements cannot use negative dependency coefficients.",
+    "request":{"departmentOrder":["Output"],"inputMatrix":[[-0.2]],"demandVector":[10]},
+    "expectedError":"negative"
+  }
+]

@@ -1,0 +1,17 @@
+{
+  "name": "production-supply-chain-balancer",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Multi-department production and supply chain decision support platform",
+  "engines": {
+    "node": "22.x"
+  },
+  "scripts": {
+    "dev": "npm --prefix frontend run dev",
+    "build": "npm --prefix frontend run build",
+    "test:engine": "node --test test/mathEngine.test.mjs test/seedDataset.test.mjs",
+    "test:api": "node --test api/solve.test.js",
+    "test:ui": "npm --prefix frontend test",
+    "test": "npm run test:engine && npm run test:api && npm run test:ui"
+  }
+}

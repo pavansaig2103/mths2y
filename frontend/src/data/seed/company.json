@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "company": {
+    "id": "aurelia-industrial",
+    "name": "AURELIA INDUSTRIAL MANUFACTURING GROUP",
+    "shortName": "Aurelia Industrial",
+    "description": "Fictional, integrated industrial manufacturer used for mathematical production-planning demonstrations.",
+    "currency": "USD",
+    "planningHorizon": "Monthly",
+    "activityUnit": "workflow-equivalent units (WEU)",
+    "updatedAt": "2026-12-01"
+  },
+  "activeModelId": "industrial-motors"
+}
