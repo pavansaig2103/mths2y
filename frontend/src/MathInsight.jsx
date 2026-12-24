@@ -7,7 +7,7 @@ export default function MathInsight({ title, equation, explanation, variables, s
     <section className="insight">
       <button className="insight-heading" type="button" onClick={() => setOpen(!open)} aria-expanded={open}>
         <span className="insight-mark"><Sigma size={17} /></span>
-        <span><small>MATHEMATICAL INSIGHT</small><strong>{title}</strong></span>
+        <span><small>PLAIN-LANGUAGE GUIDE</small><strong>{title}</strong></span>
         {open ? <ChevronUp size={17} /> : <ChevronDown size={17} />}
       </button>
       {open && <div className="insight-content">

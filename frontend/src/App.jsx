@@ -2,7 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState } 
 import { NavLink, Route, Routes, useLocation } from 'react-router-dom';
 import {
   Activity, AlertTriangle, ArrowRight, Boxes, ChartNoAxesCombined, Check, Copy, Database,
-  ChevronRight, CircleHelp, ClipboardList, Download, Factory, GitBranch, Layers3, Pencil,
+  ChevronRight, ClipboardList, Download, Factory, GitBranch, Layers3, Pencil,
   LayoutDashboard, LoaderCircle, Menu, Plus, RefreshCw, Save, Sigma, Trash2,
 } from 'lucide-react';
 import {
@@ -16,20 +16,25 @@ import { getActiveModelId } from './services/dataService';
 import MathInsight from './MathInsight';
 
 const navGroups = [
-  { title: 'WORKSPACE', links: [
+  { title: 'START', links: [
     { to: '/', label: 'Home', icon: LayoutDashboard },
     { to: '/overview', label: 'Overview', icon: ChartNoAxesCombined },
-    { to: '/departments', label: 'Departments', icon: Factory },
-    { to: '/matrix', label: 'Dependency matrix', icon: Layers3 },
-    { to: '/demand', label: 'Demand planning', icon: ClipboardList },
   ] },
-  { title: 'DECISION SUPPORT', links: [
-    { to: '/analysis', label: 'Production analysis', icon: ChartNoAxesCombined },
-    { to: '/explorer', label: 'Mathematical explorer', icon: Sigma },
+  { title: 'PLAN & REVIEW', links: [
+    { to: '/demand', label: 'Demand planning', icon: ClipboardList },
+    { to: '/analysis', label: 'Production plan', icon: ChartNoAxesCombined },
     { to: '/inventory', label: 'Inventory & capacity', icon: Boxes },
-    { to: '/network', label: 'Dependency network', icon: GitBranch },
     { to: '/scenarios', label: 'Scenarios', icon: Activity },
   ] },
+];
+
+const modelLinks = [
+  { to: '/departments', label: 'Departments', icon: Factory },
+  { to: '/matrix', label: 'Dependency matrix', icon: Layers3 },
+];
+const advancedLinks = [
+  { to: '/network', label: 'Dependency network', icon: GitBranch },
+  { to: '/explorer', label: 'Mathematical explorer', icon: Sigma },
 ];
 
 function useRemote(path, initial = []) {
@@ -67,12 +72,8 @@ function Shell({ children, title, subtitle, action }) {
   const models = useRemote('/models');
   const { modelId, switchModel, resetDemo } = useWorkspace();
   const [workspaceError, setWorkspaceError] = useState('');
-  const connectionLabel = apiHealth.error
-    ? 'API UNAVAILABLE'
-    : apiHealth.loading
-      ? 'CONNECTING'
-      : apiHealth.data?.storage ? 'LOCAL DATA + SERVERLESS API' : 'API ONLINE';
-  const active = navGroups.flatMap((g) => g.links).find((link) => link.to === location.pathname);
+  const allNavLinks = [...navGroups.flatMap((group) => group.links), ...modelLinks, ...advancedLinks];
+  const active = allNavLinks.find((link) => link.to === location.pathname);
   const onWorkflowChange = async (event) => {
     setWorkspaceError('');
     try { await switchModel(event.target.value); }
@@ -90,18 +91,23 @@ function Shell({ children, title, subtitle, action }) {
       <div className="workspace-switch"><div className="workspace-icon">A</div><span>Aurelia Motor Works<small>Sample production plan</small></span><ChevronRight size={15} /></div>
       <nav>{navGroups.map((group) => <div className="nav-group" key={group.title}><span className="nav-caption">{group.title}</span>
         {group.links.map(({ to, label, icon: Icon }) => <NavLink onClick={() => setMobileOpen(false)} to={to} end={to === '/'} className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`} key={to}><Icon size={17} /><span>{label}</span>{to === '/analysis' && <span className="nav-live" />}</NavLink>)}
-      </div>)}</nav>
-      <div className="sidebar-footer"><div className={`status-led ${apiHealth.error ? 'status-down' : ''}`} /><span>{apiHealth.error ? 'Math API unavailable' : apiHealth.loading ? 'Connecting to API' : 'Local dataset · serverless math'}</span><CircleHelp size={15} /></div>
+      </div>)}
+      <details className="nav-disclosure" open={location.pathname === '/departments' || location.pathname === '/matrix'}>
+        <summary>Set up production model</summary>
+        {modelLinks.map(({ to, label, icon: Icon }) => <NavLink onClick={() => setMobileOpen(false)} to={to} className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`} key={to}><Icon size={17} /><span>{label}</span></NavLink>)}
+      </details>
+      <details className="nav-disclosure advanced-disclosure" open={location.pathname === '/network' || location.pathname === '/explorer'}>
+        <summary>Advanced tools</summary>
+        {advancedLinks.map(({ to, label, icon: Icon }) => <NavLink onClick={() => setMobileOpen(false)} to={to} className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`} key={to}><Icon size={17} /><span>{label}</span></NavLink>)}
+      </details>
+      </nav>
+      <div className="sidebar-footer"><div className={`status-led ${apiHealth.error ? 'status-down' : ''}`} /><span>{apiHealth.error ? 'Calculation service unavailable' : apiHealth.loading ? 'Connecting to calculator' : 'Calculation service ready'}</span></div>
     </aside>
     {mobileOpen && <button aria-label="Close navigation" className="mobile-scrim" onClick={() => setMobileOpen(false)} />}
     <main className="main-shell">
       <header className="topbar"><button className="mobile-menu" aria-label="Open navigation" onClick={() => setMobileOpen(true)}><Menu size={19} /></button><div className="breadcrumb"><span>Workspace</span><ChevronRight size={14} /><b>{active?.label || 'Overview'}</b></div><div className="topbar-right">
-        {models.data.length > 1
-          ? <label className="workflow-switch"><span>WORKFLOW</span><select aria-label="Production workflow" value={modelId} onChange={onWorkflowChange}>{models.data.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
-          : models.data[0] && <span className="workflow-label">{models.data[0].name}</span>}
-        <span className={`connection ${apiHealth.error ? 'connection-down' : ''}`}><span />{connectionLabel}</span>
-        <button className="reset-demo" type="button" onClick={onReset}><RefreshCw size={13} />Reset demo</button>
-        <div className="avatar">AI</div>
+        {models.data.length > 1 && <label className="workflow-switch"><span>WORKFLOW</span><select aria-label="Production workflow" value={modelId} onChange={onWorkflowChange}>{models.data.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>}
+        <button className="reset-demo" type="button" onClick={onReset}><RefreshCw size={13} />Reset sample data</button>
       </div></header>
       {workspaceError && <div className="workspace-error"><Database size={13} />{workspaceError}</div>}
       <div className="page-container">
@@ -131,7 +137,7 @@ function LandingPage() {
         <p>Start with a small motor-production example. Follow customer demand through six departments, then review the production and stock impact.</p>
         <div className="landing-actions">
           <NavLink className="button button-primary" to="/overview">Open production overview <ArrowRight size={16} /></NavLink>
-          <NavLink className="button button-secondary" to="/analysis">Go to production analysis</NavLink>
+          <NavLink className="button button-secondary" to="/analysis">Build a production plan</NavLink>
         </div>
         <div className="landing-summary"><span>6 departments</span><i /><span>3 products</span><i /><span>9 sample orders</span></div>
       </div>
@@ -171,7 +177,7 @@ function Dashboard() {
   const currentDemand = data?.demandTotal || 0;
   const currentMonthDemand = demand.data.filter((item) => item.period === new Date().toISOString().slice(0, 7))
     .reduce((sum, item) => sum + item.quantity, 0);
-  return <Shell title="Production overview" subtitle="A concise view of this month’s orders, production needs, and available capacity." action={<NavLink className="button button-primary" to="/analysis"><Sigma size={16} />Run calculation</NavLink>}>
+  return <Shell title="Production overview" subtitle="A concise view of this month’s orders, production needs, and available capacity." action={<NavLink className="button button-primary" to="/analysis"><Sigma size={16} />Build production plan</NavLink>}>
     <Notice error={overview.error || history.error || capacity.error || demand.error || scenarios.error} onRetry={() => { overview.refresh(); history.refresh(); capacity.refresh(); demand.refresh(); scenarios.refresh(); }} />
     <div className="overview-banner"><div><span>ACTIVE PRODUCTION PLAN</span><strong>{data?.departmentCount ?? '—'} departments · {data?.selectedProductCount ?? '—'} motor products</strong></div><NavLink to="/network">View production flow <ArrowRight size={15} /></NavLink></div>
     <div className="stat-grid overview-stats">
@@ -241,12 +247,12 @@ function DepartmentPage() {
     catch (error) { setMessage(error.message); }
   }
   const put = (key) => (event) => setForm((value) => ({ ...value, [key]: event.target.type === 'checkbox' ? event.target.checked : event.target.value }));
-  return <Shell title="Department model" subtitle="Define the production activities, available capacity and stock position in your network." action={<button className="button button-primary" onClick={() => edit(null)}><Plus size={16} />Add department</button>}>
+  return <Shell title="Production departments" subtitle="Set up the work areas that make and ship your products. Add each department’s capacity and available stock." action={<button className="button button-primary" onClick={() => edit(null)}><Plus size={16} />Add department</button>}>
     <Notice error={remote.error} onRetry={remote.refresh} />
     <Insight title="Variables and production activities" equation="x = [x₁, x₂, …, xₙ]ᵀ" explanation="Each department is one production activity in the model. The order you configure here becomes the consistent index order for matrix rows, demand values, and calculated production." variables={[[`xᵢ`, 'gross output of department i'], ['n', 'number of active departments']]} />
     <div className="two-column-layout">
-      <Panel title="Company department directory" detail={`${remote.data.filter((item) => item.inWorkflow).length} of ${remote.data.length} activities in this workflow`}>
-        {remote.data.length ? <div className="department-list">{remote.data.map((department) => <div className={`department-row ${!department.active ? 'inactive-row' : ''}`} key={department._id}><div className="dept-monogram">{department.code.slice(0, 2)}</div><div className="dept-details"><strong>{department.name}</strong><small>{department.code} · {department.unit} · {department.inWorkflow ? 'In current workflow' : 'Available to add'}</small></div><div className="dept-cap"><b>{number(department.capacity)}</b><small>capacity</small></div><button className="icon-button" title="Edit department" onClick={() => edit(department)}><RefreshCw size={15} /></button><button className="icon-button danger-icon" title="Delete department" onClick={() => remove(department)}><Trash2 size={15} /></button></div>)}</div> : <ChartEmpty message="No departments yet. Add the activities in your production network." />}
+      <Panel title="Production departments" detail={`${remote.data.filter((item) => item.inWorkflow).length} of ${remote.data.length} activities in this plan`}>
+        {remote.data.length ? <div className="department-list">{remote.data.map((department) => <div className={`department-row ${!department.active ? 'inactive-row' : ''}`} key={department._id}><div className="dept-monogram">{department.code.slice(0, 2)}</div><div className="dept-details"><strong>{department.name}</strong><small>{department.code} · {department.unit} · {department.inWorkflow ? 'In this plan' : 'Available to add'}</small></div><div className="dept-cap"><b>{number(department.capacity)}</b><small>capacity</small></div><button className="icon-button" title="Edit department" onClick={() => edit(department)}><Pencil size={15} /></button><button className="icon-button danger-icon" title="Delete department" onClick={() => remove(department)}><Trash2 size={15} /></button></div>)}</div> : <ChartEmpty message="No departments yet. Add the activities in your production network." />}
       </Panel>
       <Panel title={editing ? 'Edit department' : 'New department'} detail="Production activity details">
         <form className="form-stack" onSubmit={submit}>
@@ -299,10 +305,10 @@ export function MatrixPage() {
   }
   function reset() { setOrder(active.map((item) => item._id)); config.refresh(); setSaved(true); setMessage('Unsaved changes discarded.'); }
   const byId = new Map(active.map((department) => [department._id, department]));
-  return <Shell title="Dependency matrix" subtitle="Define how much output from each supplying department is needed per unit of another department's output." action={<><button className="button button-quiet" onClick={reset}><RefreshCw size={15} />Reset</button><button className="button button-primary" disabled={saved || !order.length} onClick={save}><Save size={15} />Save matrix</button></>}>
+  return <Shell title="Production inputs" subtitle="Enter how many units each department needs from another department to make one unit of its own output." action={<><button className="button button-quiet" onClick={reset}><RefreshCw size={15} />Discard changes</button><button className="button button-primary" disabled={saved || !order.length} onClick={save}><Save size={15} />Save inputs</button></>}>
     <Notice error={departments.error || config.error} onRetry={() => { departments.refresh(); config.refresh(); }} />
-    <Insight title="Input coefficient matrix" equation="Aᵢⱼ = units of output i required for one unit of output j" explanation="Rows represent supplying departments; columns represent the department whose output consumes those inputs. A dependency arrow therefore points from the row department to the column department." variables={[[`Aᵢⱼ`, 'input coefficient from i to j'], ['A', 'n × n dependency matrix']]} substitution={order.length ? `A is ${order.length} × ${order.length}; row/column order follows the table labels.` : undefined} />
-    <Panel title="Interdepartmental requirements" detail={saved ? 'All changes saved' : 'Unsaved matrix changes'} >
+    <Insight title="How to read production inputs" equation="Each cell = units needed from the row department for one unit made by the column department" explanation="For example, enter 0.3 where a department needs 0.3 units of material preparation for each unit it produces. Rows are suppliers; columns are the department doing the work." variables={[[`Rows`, 'departments supplying an input'], ['Columns', 'departments using that input']]} substitution={order.length ? `${order.length} departments · edit the matching cell, then save inputs.` : undefined} />
+    <Panel title="Department input requirements" detail={saved ? 'All changes saved' : 'You have unsaved changes'} >
       {message && <div className="inline-message success-text">{message}</div>}
       {order.length ? <div className="matrix-scroll"><table className="matrix-table"><thead><tr><th className="matrix-corner">INPUT ↓ / OUTPUT →</th>{order.map((id) => <th key={id}>{byId.get(id)?.name || 'Unknown'}<small>{byId.get(id)?.code}</small></th>)}</tr></thead><tbody>{order.map((rowId, i) => <tr key={rowId}><th>{byId.get(rowId)?.name || 'Unknown'}<small>{byId.get(rowId)?.code}</small></th>{order.map((columnId, j) => <td className={i === j ? 'diagonal-cell' : ''} key={columnId}><input aria-label={`${byId.get(rowId)?.name} input per ${byId.get(columnId)?.name} output`} type="number" min="0" step="any" value={values[i]?.[j] ?? 0} onChange={(event) => update(i, j, event.target.value)} /></td>)}</tr>)}</tbody></table></div> : <EmptyState title="Add departments to build a matrix" body="The matrix dimensions are generated from your active department list." to="/departments" label="Add departments" />}
       <div className="matrix-foot"><span>Convention: <b>A[i][j]</b> = units of row department required per unit of column department.</span><span>{order.length} × {order.length} matrix</span></div>
@@ -318,8 +324,9 @@ function DemandPage() {
   const [editing, setEditing] = useState(null);
   const active = departments.data.filter((department) => department.active);
   const activePeriod = form.period;
-  const total = demands.data.filter((item) => item.period === activePeriod).reduce((sum, item) => sum + item.quantity, 0);
-  const vector = active.map((department) => ({ ...department, quantity: demands.data.filter((item) => item.period === activePeriod && (item.department?._id || item.department) === department._id).reduce((sum, item) => sum + item.quantity, 0) }));
+  const periodDemands = demands.data.filter((item) => item.period === activePeriod);
+  const total = periodDemands.reduce((sum, item) => sum + item.quantity, 0);
+  const vector = active.map((department) => ({ ...department, quantity: periodDemands.filter((item) => (item.department?._id || item.department) === department._id).reduce((sum, item) => sum + item.quantity, 0) }));
   async function submit(event) {
     event.preventDefault(); setMessage('');
     try {
@@ -338,13 +345,13 @@ function DemandPage() {
     catch (error) { setMessage(error.message); }
   }
   const put = (key) => (event) => setForm((value) => ({ ...value, [key]: event.target.value }));
-  return <Shell title="Demand planning" subtitle="Capture external customer demand. The demand vector is aggregated in the exact department order used by the model.">
+  return <Shell title="Customer orders" subtitle="Add customer orders for a month. Select the department that ships each product; orders for that month are included when you calculate a production plan.">
     <Notice error={departments.error || demands.error} onRetry={() => { departments.refresh(); demands.refresh(); }} />
-    <Insight title="External demand vector" equation="d = [d₁, d₂, …, dₙ]ᵀ" explanation="Each entry represents final demand for one department's output in the selected planning period. Multiple customer demand lines for the same department are summed into that department's vector entry." variables={[[`dᵢ`, 'external demand assigned to department i'], ['Order', 'matches the saved matrix ordering']]} substitution={vector.length ? `d = [${vector.map((item) => number(item.quantity)).join(', ')}]ᵀ for ${activePeriod}` : undefined} />
+    <Insight title="How orders are used" equation="Production plan = customer orders + inputs needed to make them" explanation="Only orders for the selected month appear here. When you calculate, the app also works out the materials and department output needed to fulfil those orders." variables={[[`Orders`, 'customer demand for this month'], ['Extra production', 'inputs needed by other departments']]} substitution={vector.length ? `Selected month: ${activePeriod} · ${periodDemands.length} orders` : undefined} />
     <div className="two-column-layout">
       <Panel title="Demand register" detail={`${number(total)} ${form.unit} external demand · ${activePeriod}`}>
         <div className="period-control"><label>Planning period<input type="month" value={form.period} onChange={put('period')} /></label><span>{demands.data.filter((item) => item.period === activePeriod).length} line items</span></div>
-        {demands.data.length ? <div className="table-wrap"><table className="data-table"><thead><tr><th>Product / output</th><th>Customer</th><th>Department</th><th>Quantity</th><th>Period</th><th /></tr></thead><tbody>{demands.data.map((item) => <tr key={item._id}><td><b>{item.product}</b><small>{item.description}</small></td><td>{item.customer}</td><td>{item.department?.name || 'Unavailable'}</td><td>{number(item.quantity)} {item.unit}</td><td>{item.period}</td><td><div className="row-actions"><button className="icon-button" onClick={() => loadEdit(item)} title="Edit demand"><RefreshCw size={14} /></button><button className="icon-button danger-icon" onClick={() => remove(item)} title="Remove demand"><Trash2 size={14} /></button></div></td></tr>)}</tbody></table></div> : <ChartEmpty message="Add external demand lines; they will be grouped by department for calculations." />}
+        {periodDemands.length ? <div className="table-wrap"><table className="data-table"><thead><tr><th>Product / output</th><th>Customer</th><th>Department</th><th>Quantity</th><th>Period</th><th /></tr></thead><tbody>{periodDemands.map((item) => <tr key={item._id}><td><b>{item.product}</b><small>{item.description}</small></td><td>{item.customer}</td><td>{item.department?.name || 'Unavailable'}</td><td>{number(item.quantity)} {item.unit}</td><td>{item.period}</td><td><div className="row-actions"><button className="icon-button" onClick={() => loadEdit(item)} title="Edit demand"><Pencil size={14} /></button><button className="icon-button danger-icon" onClick={() => remove(item)} title="Remove demand"><Trash2 size={14} /></button></div></td></tr>)}</tbody></table></div> : <ChartEmpty message={`No orders for ${activePeriod}. Change the month or add a new order.`} />}
       </Panel>
       <div className="stacked-panels">
         <Panel title="Demand vector" detail={`Department order · ${activePeriod}`}>
@@ -392,10 +399,10 @@ function AnalysisPage() {
       link.href = url; link.download = 'production-report.csv'; link.click(); URL.revokeObjectURL(url);
     } catch (err) { setError(err.message); }
   };
-  return <Shell title="Production analysis" subtitle="Solve the input-output model, interpret its numerical diagnostics, and evaluate the result against current capacity.">
+  return <Shell title="Production plan" subtitle="Choose a month and calculate how many units each department needs to produce, after accounting for orders, inputs, stock and capacity.">
     <Notice error={error || history.error} onRetry={history.refresh} />
-    <Insight title="Leontief input-output model" equation="x = Ax + d  →  (I − A)x = d" explanation="Gross production must cover both external demand and the intermediate inputs consumed by other departments. Rearranging gives a linear system, solved numerically without computing a matrix inverse." variables={[[`x`, 'gross production requirements'], ['A', 'interdepartmental input coefficients'], ['d', 'external final demand'], ['I', 'identity matrix']]} substitution={result ? `x = solve(${JSON.stringify(result.systemMatrix)}, ${JSON.stringify(result.demandVector)})` : undefined} />
-    <div className="analysis-toolbar"><div><span className="status-pill model-status"><span />MODEL INPUTS</span><small>Current saved matrix, department configuration and demand for</small><input className="period-inline" type="month" aria-label="Calculation period" value={period} onChange={(event) => setPeriod(event.target.value)} /></div><div className="toolbar-actions"><button className="button button-quiet" onClick={exportReport}><Download size={15} />Export CSV</button><button className="button button-primary" onClick={calculate} disabled={loading}>{loading ? <LoaderCircle className="spin" size={15} /> : <Sigma size={16} />}Calculate requirements</button></div></div>
+    <Insight title="How the production plan is calculated" equation="Total production = customer orders + inputs needed to make them" explanation="The calculation follows your saved production inputs to add up the work required in every department. Stock and capacity are shown separately so you can see what is available and where the plan may need attention." variables={[[`Orders`, 'what customers need'], ['Department inputs', 'materials and work needed to fulfil those orders']]} substitution={result ? `Calculated for ${result.period} · ${result.departmentOrder.length} departments` : undefined} />
+    <div className="analysis-toolbar"><div><span className="status-pill model-status"><span />SAVED PLAN</span><small>Calculate using customer orders for</small><input className="period-inline" type="month" aria-label="Calculation period" value={period} onChange={(event) => setPeriod(event.target.value)} /></div><div className="toolbar-actions"><button className="button button-quiet" onClick={exportReport}><Download size={15} />Export report</button><button className="button button-primary" onClick={calculate} disabled={loading}>{loading ? <LoaderCircle className="spin" size={15} /> : <Sigma size={16} />}Calculate production plan</button></div></div>
     {result ? <>
       <div className="result-summary"><div><span>MODEL STATUS</span><strong><Check size={15} />Solved successfully</strong></div><div><span>SPECTRAL RADIUS</span><strong>{number(result.diagnostics.spectralRadius)}</strong><small>{result.diagnostics.isProductive ? 'Below 1 · productive' : 'At or above 1 · review model'}</small></div><div><span>CONDITION NUMBER</span><strong>{number(result.diagnostics.conditionNumber)}</strong><small>Numerical sensitivity indicator</small></div><div><span>RESIDUAL</span><strong>{result.diagnostics.residualNorm.toExponential(2)}</strong><small>Linear-system accuracy</small></div></div>
       {!result.diagnostics.isProductive && <div className="notice warning-notice"><AlertTriangle size={16} /><span>ρ(A) is not below 1. This is a useful sufficient productivity test, not a test of invertibility. Interpret the solution with care.</span></div>}
@@ -414,7 +421,7 @@ function AnalysisPage() {
       <div className="analysis-toolbar optimization-bar"><div><strong>Constrained production optimisation</strong><small>Separate LP recommendation; does not replace the unconstrained matrix solution.</small></div><button className="button button-outline" onClick={optimise} disabled={loading}>{loading ? <LoaderCircle className="spin" size={15} /> : <ChartNoAxesCombined size={15} />}Optimise allocation</button></div>
       {result.optimisation && <Panel title="Optimised allocation" detail={result.optimisation.objective}><div className="table-wrap"><table className="data-table"><thead><tr><th>Department</th><th>Production plan</th><th>Capacity</th><th>Unmet demand</th><th>Utilisation</th></tr></thead><tbody>{result.optimisation.departmentOrder.map((id, i) => <tr key={id}><td>{rows[i]?.name || id}</td><td>{number(result.optimisation.productionVector[i])}</td><td>{number(result.optimisation.capacityVector[i])}</td><td>{number(result.optimisation.unmetDemandVector[i])}</td><td>{result.optimisation.resourceUtilisation[i] == null ? '—' : `${number(result.optimisation.resourceUtilisation[i])}%`}</td></tr>)}</tbody></table></div><div className="objective-note">Minimum objective value: <b>{number(result.optimisation.objectiveValue)}</b>. Inventory offsets material balance; shortages are explicitly penalised.</div></Panel>}
       {result.optimisation && <OptimizationInsight result={result.optimisation} demand={result.demandVector} inventory={rows.map((row) => row.usableInventory)} />}
-    </> : <div className="analysis-empty"><div className="empty-icon"><Sigma size={24} /></div><h3>Ready to solve your production model</h3><p>The engine will use your saved dependency coefficients and period demand, and preserve a snapshot of every successful calculation.</p><button className="button button-primary" onClick={calculate} disabled={loading}>{loading ? <LoaderCircle className="spin" size={15} /> : <ArrowRight size={15} />}Run first calculation</button><div className="prereq-links"><NavLink to="/departments">Departments</NavLink><NavLink to="/matrix">Dependency matrix</NavLink><NavLink to="/demand">Demand planning</NavLink></div></div>}
+    </> : <div className="analysis-empty"><div className="empty-icon"><Sigma size={24} /></div><h3>Your production plan is ready to calculate</h3><p>Choose a month and calculate how many units each department needs to make. The plan uses your saved customer orders, production inputs, stock, and capacity.</p><button className="button button-primary" onClick={calculate} disabled={loading}>{loading ? <LoaderCircle className="spin" size={15} /> : <ArrowRight size={15} />}Calculate production plan</button><div className="prereq-links"><NavLink to="/departments">Production departments</NavLink><NavLink to="/matrix">Production inputs</NavLink><NavLink to="/demand">Customer orders</NavLink></div></div>}
     {historyItems.length > 0 && <Panel title="Calculation history" detail="Stored input snapshots allow runs to be reproduced"><div className="history-list">{historyItems.slice(0, 6).map((item) => <div className="history-row" key={item._id}><div className="history-index"><Activity size={15} /></div><div><strong>{item.departmentOrder.length} departments · saved model snapshot</strong><small>{new Date(item.createdAt).toLocaleString()}</small></div><div className="history-total">{number(item.productionVector.reduce((s, x) => s + x, 0))}<small>gross output</small></div><span className="status-pill status-complete"><Check size={12} />Saved</span></div>)}</div></Panel>}
   </Shell>;
 }
@@ -656,27 +663,27 @@ function ScenariosPage() {
     const blob = new Blob([rows.map((row) => row.map((cell) => `"${String(cell).replace(/"/g, '""')}"`).join(',')).join('\r\n')], { type: 'text/csv' });
     const url = URL.createObjectURL(blob); const anchor = document.createElement('a'); anchor.href = url; anchor.download = 'scenario-comparison.csv'; anchor.click(); URL.revokeObjectURL(url);
   };
-  return <Shell title="Scenario simulation" subtitle="Adjust an independent copy of demand, dependencies, capacity and inventory. Baseline inputs remain unchanged.">
+  return <Shell title="What-if scenarios" subtitle="Try a change to demand, stock, or capacity. Your saved production plan stays untouched.">
     <Notice error={error || departments.error || config.error || demands.error || savedScenarios.error} onRetry={() => { departments.refresh(); config.refresh(); demands.refresh(); savedScenarios.refresh(); }} />
     <Insight title="Sensitivity analysis" equation="x₀ = solve(I − A₀, d₀)   ·   x₁ = solve(I − A₁, d₁)" explanation="Each scenario stores its own matrix, demand and operational snapshots. Compare the resulting requirements to understand how changed assumptions affect the production plan." variables={[[`d₀, d₁`, 'baseline and scenario demand vectors'], ['A₀, A₁', 'baseline and scenario dependency matrices'], ['x₀, x₁', 'corresponding gross production requirements']]} substitution={scenario ? `${scenario.name}: ${JSON.stringify(scenario.calculation.productionVector)}` : undefined} />
     <div className="scenario-layout">
-      <div className="stacked-panels">
-        <Panel title="Saved scenarios" detail={`${savedScenarios.data.length} independent snapshots`}>
+        <Panel title="Saved scenarios" detail="Choose a saved comparison or create a new what-if plan">
           {savedScenarios.data.length ? <div className="scenario-list">{savedScenarios.data.map((item) => <div className={`scenario-item ${scenario?._id === item._id ? 'selected' : ''}`} key={item._id}><button className="scenario-select" onClick={() => setScenario(item)}><span className="scenario-badge"><Activity size={15} /></span><span><b>{item.name}</b><small>{new Date(item.createdAt).toLocaleString()}</small></span><ChevronRight size={15} /></button><button className="icon-button" title="Duplicate scenario" onClick={() => duplicate(item)}><Copy size={14} /></button><button className="icon-button" title="Rename scenario" onClick={() => rename(item)}><Pencil size={14} /></button><button className="icon-button danger-icon" title="Delete scenario" onClick={() => remove(item._id)}><Trash2 size={14} /></button></div>)}</div> : <ChartEmpty message="Your saved scenarios will be listed here." />}
         </Panel>
-        {scenario && <Panel title="Scenario summary" detail={scenario.name}><div className="scenario-metrics"><div><small>BASELINE LP SHORTAGE</small><b>{number(scenario.baselineOptimisation.unmetDemandVector.reduce((sum, value) => sum + value, 0))}</b></div><div><small>SCENARIO LP SHORTAGE</small><b>{number(scenario.optimisation.unmetDemandVector.reduce((sum, value) => sum + value, 0))}</b></div><div><small>BASELINE OBJECTIVE</small><b>{number(scenario.baselineOptimisation.objectiveValue)}</b></div><div><small>SCENARIO OBJECTIVE</small><b>{number(scenario.optimisation.objectiveValue)}</b></div></div><button className="button button-quiet full-width" onClick={exportComparison}><Download size={15} />Export comparison CSV</button></Panel>}
-      </div>
       <Panel title="Create a what-if scenario" detail="Editable scenario assumptions; no changes are applied to the baseline">
         {order.length ? <form className="scenario-form" onSubmit={saveScenario}>
           <Field label="Scenario name"><input required value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Demand surge — Q4" /></Field>
           <Field label="Planning period"><input required type="month" value={period} onChange={(e) => setPeriod(e.target.value)} /></Field>
           <div className="scenario-table-wrap"><table className="data-table scenario-table"><thead><tr><th>Department</th><th>Demand</th><th>Capacity</th><th>Usable stock</th></tr></thead><tbody>{order.map((id, i) => <tr key={id}><td>{byId.get(id)?.name || id}</td><td><input aria-label={`${byId.get(id)?.name} scenario demand`} type="number" min="0" step="any" value={demand[i] ?? 0} onChange={(e) => setVector(setDemand, i, e.target.value)} /></td><td><input aria-label={`${byId.get(id)?.name} scenario capacity`} type="number" min="0" step="any" value={caps[i] ?? 0} onChange={(e) => setVector(setCaps, i, e.target.value)} /></td><td><input aria-label={`${byId.get(id)?.name} scenario stock`} type="number" min="0" step="any" value={stock[i] ?? 0} onChange={(e) => setVector(setStock, i, e.target.value)} /></td></tr>)}</tbody></table></div>
-          <h3 className="subsection-title">Scenario coefficient matrix <small>Rows = supplying input; columns = output</small></h3>
-          <div className="matrix-scroll"><table className="matrix-table scenario-matrix"><thead><tr><th />{order.map((id) => <th key={id}>{byId.get(id)?.code}</th>)}</tr></thead><tbody>{order.map((id, i) => <tr key={id}><th>{byId.get(id)?.code}</th>{order.map((columnId, j) => <td key={columnId}><input aria-label={`${byId.get(id)?.name} scenario input for ${byId.get(columnId)?.name}`} type="number" min="0" step="any" value={matrix[i]?.[j] ?? 0} onChange={(e) => setCoefficient(i, j, e.target.value)} /></td>)}</tr>)}</tbody></table></div>
+          <details className="advanced-settings"><summary>Advanced: change production dependencies</summary><p>By default, the scenario uses the saved dependency matrix. Change coefficients only if you want to test a different production process.</p>
+            <h3 className="subsection-title">Dependency coefficients <small>Rows are inputs · columns are outputs</small></h3>
+            <div className="matrix-scroll"><table className="matrix-table scenario-matrix"><thead><tr><th />{order.map((id) => <th key={id}>{byId.get(id)?.code}</th>)}</tr></thead><tbody>{order.map((id, i) => <tr key={id}><th>{byId.get(id)?.code}</th>{order.map((columnId, j) => <td key={columnId}><input aria-label={`${byId.get(id)?.name} scenario input for ${byId.get(columnId)?.name}`} type="number" min="0" step="any" value={matrix[i]?.[j] ?? 0} onChange={(e) => setCoefficient(i, j, e.target.value)} /></td>)}</tr>)}</tbody></table></div>
+          </details>
           <div className="scenario-form-footer"><span>Demand vector total <b>{number(totalDemand)}</b></span><div><button className="button button-quiet" type="button" onClick={restoreBaseline}>Restore baseline</button><button className="button button-primary" disabled={saving}>{saving ? <LoaderCircle className="spin" size={15} /> : <Plus size={15} />}Simulate & save</button></div></div>
         </form> : <EmptyState title="Configure a baseline model first" body="A scenario needs an existing department order and saved dependency matrix." to="/matrix" label="Open dependency matrix" />}
       </Panel>
     </div>
+    {scenario && <Panel title="Scenario summary" detail={scenario.name}><div className="scenario-metrics"><div><small>BASELINE SHORTAGE</small><b>{number(scenario.baselineOptimisation.unmetDemandVector.reduce((sum, value) => sum + value, 0))}</b></div><div><small>SCENARIO SHORTAGE</small><b>{number(scenario.optimisation.unmetDemandVector.reduce((sum, value) => sum + value, 0))}</b></div><div><small>BASELINE COST SCORE</small><b>{number(scenario.baselineOptimisation.objectiveValue)}</b></div><div><small>SCENARIO COST SCORE</small><b>{number(scenario.optimisation.objectiveValue)}</b></div></div><button className="button button-quiet" onClick={exportComparison}><Download size={15} />Export comparison CSV</button></Panel>}
     {scenario && <Panel title="Baseline versus scenario" detail="Gross department production requirement comparison">
       {!baseline && <div className="notice warning-notice"><AlertTriangle size={15} /><span>The active department set has changed since this scenario was created. Historical scenario results remain available, but the current baseline is not directly comparable.</span></div>}
       {compareData.length ? <div className="chart-wrap scenario-chart"><ResponsiveContainer width="100%" height="100%"><BarChart data={compareData} margin={{ top: 10, right: 12, left: -18, bottom: 0 }}><CartesianGrid stroke="#e2e8f0" vertical={false} /><XAxis dataKey="name" tick={{ fill: '#475569', fontSize: 11 }} axisLine={false} tickLine={false} /><YAxis tick={{ fill: '#64748b', fontSize: 10 }} axisLine={false} tickLine={false} /><Tooltip contentStyle={tooltipStyle} /><Bar dataKey="Baseline" fill="#94a3b8" radius={[4, 4, 0, 0]} /><Bar dataKey="Scenario" fill="#2563eb" radius={[4, 4, 0, 0]} /></BarChart></ResponsiveContainer></div> : <ChartEmpty message="No comparable departments in this scenario." />}

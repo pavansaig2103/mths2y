@@ -533,3 +533,84 @@ body { color: #172033; background: #f4f7fb; }
   .reset-demo { gap: 0; padding: 7px; font-size: 0; }
   .reset-demo svg { flex: none; width: 16px; height: 16px; }
 }
+
+.nav-disclosure { margin: 0 0 8px; }
+.nav-disclosure summary { display: flex; align-items: center; justify-content: space-between; min-height: 40px; padding: 0 11px; border-radius: 6px; color: #475569; font-size: 13px; font-weight: 600; cursor: pointer; list-style: none; }
+.nav-disclosure summary::-webkit-details-marker { display: none; }
+.nav-disclosure summary::after { content: '+'; color: #64748b; font-size: 17px; font-weight: 400; }
+.nav-disclosure[open] summary::after { content: '−'; }
+.nav-disclosure summary:hover { color: #1d4ed8; background: #eff6ff; }
+.nav-disclosure .nav-link { margin-left: 8px; font-size: 12px; }
+.advanced-disclosure { margin-top: 12px; padding-top: 12px; border-top: 1px solid #e2e8f0; }
+.nav-caption { font-size: 10px; }
+.nav-link { min-height: 42px; height: auto; font-size: 13px; }
+.sidebar-footer { font-size: 11px; }
+.breadcrumb { font-size: 12px; }
+.topbar { padding-right: 28px; padding-left: 28px; }
+.reset-demo { min-height: 36px; color: #475569; font-size: 12px; }
+.page-container { padding: 34px 40px 56px; }
+.eyebrow { font-size: 10px; }
+.page-heading { margin-bottom: 25px; }
+.page-heading h1 { font-size: 30px; letter-spacing: -.8px; }
+.page-heading p { max-width: 780px; font-size: 14px; line-height: 1.55; }
+.panel { padding: 20px; border-radius: 10px; }
+.panel-heading { margin-bottom: 17px; }
+.panel-heading h2 { font-size: 16px; }
+.panel-heading p { font-size: 12px; line-height: 1.5; }
+.panel-dot { display: none; }
+.button { min-height: 40px; padding-right: 14px; padding-left: 14px; font-size: 12px; }
+.stat-card { min-height: 112px; padding: 17px; }
+.stat-top { font-size: 12px; }
+.stat-card > strong { font-size: 28px; }
+.stat-card > small { font-size: 11px; }
+.field { gap: 7px; font-size: 13px; }
+.field > input,.field select,.period-control input { min-height: 42px; font-size: 13px; }
+.field small { font-size: 11px; }
+.data-table th { padding: 11px 10px; font-size: 11px; }
+.data-table td { padding: 12px 10px; font-size: 13px; }
+.data-table td small { font-size: 11px; }
+.department-row { min-height: 72px; }
+.dept-details strong { font-size: 13px; }
+.dept-details small,.dept-cap small { font-size: 11px; }
+.dept-cap b { font-size: 12px; }
+.matrix-table th { padding: 10px 8px; font-size: 11px; }
+.matrix-table th small { font-size: 10px; }
+.matrix-table td input { height: 40px; font-size: 13px; }
+.matrix-foot { font-size: 11px; line-height: 1.5; }
+.vector-list > div { min-height: 44px; font-size: 12px; }
+.vector-list b { font-size: 12px; }
+.period-control { font-size: 12px; }
+.scenario-layout { grid-template-columns: minmax(0,1fr); gap: 14px; }
+.scenario-item { padding: 7px; }
+.scenario-select b { font-size: 13px; }
+.scenario-select small { font-size: 11px; }
+.scenario-table th,.scenario-table td { padding: 10px 8px; }
+.scenario-table input { width: 90px; height: 38px; font-size: 12px; }
+.scenario-form { gap: 18px; }
+.scenario-form-footer { font-size: 12px; }
+.scenario-form-footer b { font-size: 12px; }
+.advanced-settings { padding: 14px 16px; border: 1px solid #dce3ed; border-radius: 8px; background: #f8fafc; }
+.advanced-settings summary { color: #1e40af; font-size: 13px; font-weight: 600; cursor: pointer; }
+.advanced-settings p { margin: 12px 0; color: #475569; font-size: 12px; line-height: 1.6; }
+.advanced-settings .subsection-title { margin: 14px 0 8px; }
+.insight-heading { min-height: 58px; }
+.insight-heading small { font-size: 9px; }
+.insight-heading strong { font-size: 12px; }
+.analysis-toolbar { padding: 16px; }
+.analysis-toolbar > div:first-child > small { font-size: 12px; }
+.result-summary > div > span { font-size: 10px; }
+.result-summary > div > strong { font-size: 15px; }
+.result-summary > div > small { font-size: 10px; }
+.quick-links b { font-size: 13px; }
+.quick-links small { font-size: 12px; }
+
+@media (max-width: 760px) {
+  .page-container { padding: 23px 16px 40px; }
+  .page-heading h1 { font-size: 25px; }
+  .page-heading p { font-size: 13px; }
+  .panel { padding: 16px; }
+  .topbar { padding-right: 14px; padding-left: 14px; }
+  .scenario-form-footer { align-items: stretch; flex-direction: column; }
+  .scenario-form-footer > div { display: flex; flex-wrap: wrap; gap: 8px; }
+  .scenario-form-footer .button { flex: 1; }
+}

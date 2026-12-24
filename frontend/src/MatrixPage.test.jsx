@@ -26,7 +26,7 @@ describe('dependency matrix editor', () => {
     expect(coefficient.value).toBe('2');
     expect(within(coefficient.closest('table').querySelector('thead')).getAllByRole('columnheader')).toHaveLength(3);
     fireEvent.change(coefficient, { target: { value: '3.5' } });
-    fireEvent.click(screen.getByRole('button', { name: /Save matrix/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Save inputs/ }));
 
     await waitFor(() => expect(put).toHaveBeenCalledWith('/dependencies', {
       departmentOrder: ['raw-id', 'assembly-id'],
