@@ -1,5 +1,5 @@
 [
-  {"id":"history-motor-01","modelId":"industrial-motors","month":"2026-10","demandFactor":0.9},
-  {"id":"history-motor-02","modelId":"industrial-motors","month":"2026-11","demandFactor":0.96},
-  {"id":"history-motor-03","modelId":"industrial-motors","month":"2026-12","demandFactor":1}
+  {"id":"history-motor-01","modelId":"industrial-motors","month":"2026-10","demandFactor":0.9,"demandFactorUnit":"dimensionless multiplier","sourceType":"illustrative_assumption","sourceDescription":"Synthetic demonstration run computed from fictional October orders scaled by 0.9. Not recorded production history."},
+  {"id":"history-motor-02","modelId":"industrial-motors","month":"2026-11","demandFactor":0.96,"demandFactorUnit":"dimensionless multiplier","sourceType":"illustrative_assumption","sourceDescription":"Synthetic demonstration run computed from fictional November orders scaled by 0.96. Not recorded production history."},
+  {"id":"history-motor-03","modelId":"industrial-motors","month":"2026-12","demandFactor":1,"demandFactorUnit":"dimensionless multiplier","sourceType":"illustrative_assumption","sourceDescription":"Synthetic demonstration run computed from fictional December orders. Not recorded production history."}
 ]

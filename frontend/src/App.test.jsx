@@ -1,6 +1,7 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { optimiseProductionModel, solveProductionModel } from '../../shared/mathEngine.mjs';
 import App from './App';
 import { clearMemoryDatasetForTests } from './services/storageService';
 
@@ -15,6 +16,13 @@ describe('app entry and landing page', () => {
       unobserve() {}
       disconnect() {}
     });
+    vi.stubGlobal('fetch', vi.fn(async (endpoint, options) => {
+      const request = JSON.parse(options.body);
+      const data = endpoint === '/api/solve'
+        ? solveProductionModel(request.departmentOrder, request.inputMatrix, request.demandVector)
+        : optimiseProductionModel(request);
+      return { ok: true, status: 200, json: async () => ({ success: true, data }) };
+    }));
   });
 
   it('opens on a welcome page and lets the user choose the production overview', async () => {
@@ -43,10 +51,43 @@ describe('app entry and landing page', () => {
   it('shows only orders from the selected planning month', async () => {
     const { container } = render(<MemoryRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}><App /></MemoryRouter>);
 
-    fireEvent.click(await screen.findByRole('link', { name: 'Demand planning' }));
+    fireEvent.click(await screen.findByRole('link', { name: 'Customer orders' }));
     await screen.findByRole('heading', { name: 'Customer orders' });
     fireEvent.change(screen.getByLabelText('Planning period'), { target: { value: '2026-10' } });
 
     await waitFor(() => expect(container.querySelectorAll('.data-table tbody tr')).toHaveLength(3));
+  });
+
+  it('explains the production recipe and labels its values as assumptions', async () => {
+    render(<MemoryRouter initialEntries={['/recipe']} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}><App /></MemoryRouter>);
+
+    expect(await screen.findByRole('heading', { name: 'Production recipe' })).toBeTruthy();
+    expect(screen.getByText(/not an engineering BOM/i)).toBeTruthy();
+    expect(await screen.findByText(/0\.42 MEU of component-production activity/)).toBeTruthy();
+  });
+
+  it('calculates the staged walkthrough and displays intermediate example matrices', async () => {
+    render(<MemoryRouter initialEntries={['/explorer']} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}><App /></MemoryRouter>);
+
+    fireEvent.change(await screen.findByLabelText('Explorer calculation period'), { target: { value: '2026-11' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Calculate this month' }));
+    expect(await screen.findByRole('heading', { name: 'Step 6: Interpret the production vector, x' })).toBeTruthy();
+    expect(document.querySelector('.student-interpretations')).toBeTruthy();
+    expect(document.querySelector('.learning-vector[aria-label="x vector"]')).toBeTruthy();
+    expect(await screen.findByText((_, element) => element?.tagName === 'P' && element.textContent.includes('120 finished motors'))).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Calculate example' }));
+    expect(await screen.findByRole('table', { name: 'Worked example system matrix I minus A' })).toBeTruthy();
+    expect(screen.getByText(/210 raw-material units/)).toBeTruthy();
+  });
+
+  it('toggles a navigation-minimal presentation mode', async () => {
+    const { container } = render(<MemoryRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}><App /></MemoryRouter>);
+
+    const toggle = await screen.findByRole('button', { name: 'Presentation mode' });
+    fireEvent.click(toggle);
+    expect(container.querySelector('.app-shell').classList.contains('presentation-mode')).toBe(true);
+    fireEvent.click(screen.getByRole('button', { name: 'Exit presentation' }));
+    expect(container.querySelector('.app-shell').classList.contains('presentation-mode')).toBe(false);
   });
 });

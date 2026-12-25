@@ -32,8 +32,14 @@ function departmentFor(dataset, model, id) {
     _id: id,
     ...department,
     capacity: capacity?.capacity ?? department.capacity,
+    capacitySourceType: capacity?.sourceType ?? department.sourceType,
+    capacitySourceDescription: capacity?.sourceDescription ?? department.sourceDescription,
+    capacityUnit: capacity?.unit ?? department.unit,
     inventory: inventory?.onHand ?? department.inventory,
     reserved: inventory?.reserved ?? department.reserved,
+    inventorySourceType: inventory?.sourceType ?? department.sourceType,
+    inventorySourceDescription: inventory?.sourceDescription ?? department.sourceDescription,
+    inventoryUnit: inventory?.unit ?? department.unit,
     inWorkflow: model.departmentOrder.includes(id),
     active: department.active && model.departmentOrder.includes(id),
   };
@@ -57,6 +63,9 @@ function analysisFor(result, model, operational) {
     departmentId: model.departmentOrder[i],
     name: operational.departments[i].name,
     unit: model.activityUnit,
+    sourceType: 'calculated_result',
+    sourceDescription: 'Calculated from the saved production vector and current inventory/capacity records.',
+    derivedFrom: ['productionVector', 'inventoryRecords', 'capacityRecords'],
     onHand: operational.departments[i].inventory,
     reserved: operational.departments[i].reserved,
   }));
@@ -76,14 +85,27 @@ function setModelMatrix(model, order, values) {
   const memberIds = new Set(model.departmentOrder);
   if (order.some((id) => !memberIds.has(id))) throw new Error('Dependency matrix contains a department outside this workflow.');
   const oldReasons = new Map(model.edges.map((edge) => [`${edge.from}:${edge.to}`, edge.reason]));
+  const oldEdges = new Map(model.edges.map((edge) => [`${edge.from}:${edge.to}`, edge]));
   model.departmentOrder = [...order];
   model.values = values.map((row) => row.map(Number));
-  model.edges = model.values.flatMap((row, i) => row.flatMap((coefficient, j) => coefficient > 0 ? [{
-    from: order[i],
-    to: order[j],
-    coefficient,
-    reason: oldReasons.get(`${order[i]}:${order[j]}`) || 'User-configured production input coefficient.',
-  }] : []));
+  model.edges = model.values.flatMap((row, i) => row.flatMap((coefficient, j) => {
+    if (coefficient === 0) return [];
+    const key = `${order[i]}:${order[j]}`;
+    const prior = oldEdges.get(key);
+    const unchanged = prior?.coefficient === coefficient;
+    return [{
+      ...(unchanged ? prior : {}),
+      from: order[i],
+      to: order[j],
+      coefficient,
+      reason: oldReasons.get(key) || 'User-configured production input coefficient.',
+      unit: unchanged ? prior.unit : `${model.activityUnit} supplier activity / ${model.activityUnit} receiving output`,
+      sourceType: unchanged ? prior.sourceType : 'illustrative_assumption',
+      sourceDescription: unchanged ? prior.sourceDescription : 'Coefficient entered or changed in the app; no source evidence was provided, so treat it as an illustrative assumption.',
+      applicableProduct: unchanged ? prior.applicableProduct : 'All products in this workflow unless a product-specific recipe is added.',
+      applicableDepartment: order[j],
+    }];
+  }));
 }
 
 function publicDemand(dataset, model, entry) {
@@ -114,6 +136,9 @@ async function calculate(dataset, model, period) {
     modelName: model.name,
     period,
     capacityAnalysis,
+    sourceType: 'calculated_result',
+    sourceDescription: 'Calculated by the numerical linear-system solver from the saved demand vector and dependency matrix.',
+    derivedFrom: ['demandVector', 'inputMatrix'],
     createdAt,
   };
   updateDataset((next) => {
@@ -134,6 +159,9 @@ function capacityAnalysisForSnapshot(dataset, model, snapshot) {
     departmentId: model.departmentOrder[i],
     name: departments[i].name,
     unit: model.activityUnit,
+    sourceType: 'calculated_result',
+    sourceDescription: 'Calculated from the saved gross production vector and the current inventory/capacity records.',
+    derivedFrom: ['productionVector', 'inventoryRecords', 'capacityRecords'],
     onHand: departments[i].inventory,
     reserved: departments[i].reserved,
   }));
@@ -151,14 +179,32 @@ async function routeGet(path, query) {
     case '/models':
       return dataset.models.map((item) => ({
         id: item.id, name: item.name, code: item.code, productFamily: item.productFamily,
-        activityUnit: item.activityUnit, departmentCount: item.departmentOrder.length,
+        activityUnit: item.activityUnit, unitConvention: item.unitConvention, departmentCount: item.departmentOrder.length,
       }));
     case '/departments':
       return dataset.departments.map((item) => departmentFor(dataset, model, item.id)).filter(Boolean);
     case '/products':
       return dataset.products.filter((item) => item.modelId === model.id);
     case '/dependencies':
-      return { departmentOrder: [...model.departmentOrder], values: clone(model.values), edges: clone(model.edges), modelId: model.id };
+      return {
+        departmentOrder: [...model.departmentOrder],
+        values: clone(model.values),
+        edges: clone(model.edges),
+        modelId: model.id,
+        activityUnit: model.activityUnit,
+        unitConvention: model.unitConvention,
+        finalDepartmentId: model.finalDepartmentId,
+        sourceType: 'illustrative_assumption',
+        sourceDescription: 'Fictional educational dependency model; coefficients have no verified engineering BOM source.',
+        costPerUnit: model.costPerUnit,
+        costUnit: model.costUnit,
+        costSourceType: model.costSourceType,
+        costSourceDescription: model.costSourceDescription,
+        shortagePenalty: model.shortagePenalty,
+        shortagePenaltyUnit: model.shortagePenaltyUnit,
+        shortagePenaltySourceType: model.shortagePenaltySourceType,
+        shortagePenaltySourceDescription: model.shortagePenaltySourceDescription,
+      };
     case '/demand': {
       const period = params.get('period');
       return dataset.demand.filter((item) => item.modelId === model.id && (!period || item.period === period))
@@ -296,6 +342,8 @@ async function routePost(path, body) {
       capacity: nonNegative(body.capacity, 'Capacity'), inventory: nonNegative(body.inventory ?? 0, 'Inventory'),
       reserved: nonNegative(body.reserved ?? 0, 'Reserved inventory'),
       resources: Array.isArray(body.resources) ? body.resources : [], active: body.active !== false,
+      sourceType: 'illustrative_assumption',
+      sourceDescription: 'Department details were entered in the app. Capacity and stock values are assumptions until supported by source records.',
     };
     if (department.reserved > department.inventory) throw new Error('Reserved inventory cannot exceed on-hand inventory.');
     updateDataset((next) => {
@@ -307,8 +355,8 @@ async function routePost(path, body) {
         current.values.push(Array(current.departmentOrder.length).fill(0));
       }
       current.edges = [...current.edges];
-      next.inventoryRecords.push({ id: `stock-${current.id}-${id}`, modelId: current.id, departmentId: id, onHand: department.inventory, reserved: department.reserved, unit: current.activityUnit, asOf: new Date().toISOString().slice(0, 10) });
-      next.capacityRecords.push({ id: `capacity-${current.id}-${id}`, modelId: current.id, departmentId: id, capacity: department.capacity, unit: current.activityUnit, period: new Date().toISOString().slice(0, 7) });
+      next.inventoryRecords.push({ id: `stock-${current.id}-${id}`, modelId: current.id, departmentId: id, onHand: department.inventory, reserved: department.reserved, unit: department.unit, asOf: new Date().toISOString().slice(0, 10), sourceType: 'illustrative_assumption', sourceDescription: 'Entered in the app without an attached stock record; treat as an assumption until verified.' });
+      next.capacityRecords.push({ id: `capacity-${current.id}-${id}`, modelId: current.id, departmentId: id, capacity: department.capacity, unit: department.unit, period: new Date().toISOString().slice(0, 7), sourceType: 'illustrative_assumption', sourceDescription: 'Entered in the app without an attached capacity plan; treat as an assumption until verified.' });
     });
     return departmentFor(getDataset(), activeModel(getDataset()), id);
   }
@@ -325,6 +373,9 @@ async function routePost(path, body) {
       productId: dataset.products.find((item) => item.modelId === model.id && item.name === body.product.trim())?.id || 'custom-output',
       department: body.department, customer: body.customer?.trim() || 'Manual planning entry', quantity,
       unit: body.unit || model.activityUnit, period, description: body.description || '',
+      sourceType: 'customer_record',
+      sourceDescription: 'Entered by the user as a customer order. Verify against the original order before treating it as confirmed.',
+      applicableDepartment: body.department,
     };
     updateDataset((next) => { next.demand.push(entry); });
     return publicDemand(getDataset(), model, entry);
@@ -347,18 +398,55 @@ async function createScenario(dataset, model, body) {
   ]);
   const baselineCapacityAnalysis = analysisFor(baselineCalculation, model, currentOperational);
   const capacityAnalysis = analyseCapacity(calculation.productionVector, capacities, inventory).map((item, i) => ({
-    ...item, departmentId: model.departmentOrder[i], name: currentOperational.departments[i].name, unit: model.activityUnit,
+    ...item,
+    departmentId: model.departmentOrder[i],
+    name: currentOperational.departments[i].name,
+    unit: model.activityUnit,
+    sourceType: 'calculated_result',
+    sourceDescription: 'Calculated from the scenario production vector and the scenario inventory/capacity assumptions.',
+    derivedFrom: ['productionVector', 'scenarioInventory', 'scenarioCapacity'],
   }));
   const id = `scenario-${String(dataset.nextScenarioId).padStart(4, '0')}`;
   const scenario = {
     id, name: name.trim(), modelId: model.id, period: periodValue,
+    sourceType: 'illustrative_assumption',
+    sourceDescription: 'User-entered what-if assumptions for demand, dependencies, capacity, and usable inventory; not a forecast or verified operating record.',
+    unit: model.activityUnit,
+    demandVectorUnit: model.activityUnit,
+    inputCoefficientUnit: `${model.activityUnit} supplier activity / ${model.activityUnit} receiving output`,
+    capacityUnit: model.activityUnit,
+    inventoryUnit: model.activityUnit,
     departmentOrder: [...departmentOrder], inputMatrix: clone(inputMatrix), demandVector: [...demandVector],
     capacities: [...capacities], inventory: [...inventory],
-    baselineCalculation: { ...baselineCalculation, capacityAnalysis: baselineCapacityAnalysis },
-    baselineOptimisation, baselineCapacities: currentOperational.capacities,
+    baselineCalculation: {
+      ...baselineCalculation,
+      capacityAnalysis: baselineCapacityAnalysis,
+      sourceType: 'calculated_result',
+      sourceDescription: 'Calculated from the saved baseline demand and dependency inputs.',
+      derivedFrom: ['demandVector', 'inputMatrix'],
+    },
+    baselineOptimisation: {
+      ...baselineOptimisation,
+      sourceType: 'calculated_result',
+      sourceDescription: 'Calculated by the linear optimiser from the baseline demand, dependency, inventory, capacity, and cost assumptions.',
+      derivedFrom: ['demandVector', 'inputMatrix', 'capacities', 'inventory', 'productionCosts', 'shortagePenalty'],
+    },
+    baselineCapacities: currentOperational.capacities,
     baselineInventory: currentOperational.inventory, baselineCapacityAnalysis,
-    calculation: { ...calculation, capacityAnalysis }, optimisation, capacityAnalysis,
-    createdAt: new Date().toISOString(),
+    calculation: {
+      ...calculation,
+      capacityAnalysis,
+      sourceType: 'calculated_result',
+      sourceDescription: 'Calculated from the scenario demand and dependency inputs using the numerical linear-system solver.',
+      derivedFrom: ['demandVector', 'inputMatrix'],
+    },
+    optimisation: {
+      ...optimisation,
+      sourceType: 'calculated_result',
+      sourceDescription: 'Calculated by the linear optimiser from the scenario demand, dependency, inventory, capacity, and cost assumptions.',
+      derivedFrom: ['demandVector', 'inputMatrix', 'capacities', 'inventory', 'productionCosts', 'shortagePenalty'],
+    },
+    capacityAnalysis, createdAt: new Date().toISOString(),
   };
   updateDataset((next) => {
     next.scenarios.push(scenario);
@@ -404,12 +492,24 @@ async function routePut(path, body) {
       }
       Object.assign(item, editable, { code: body.code ? body.code.trim().toUpperCase() : item.code });
       for (const record of next.inventoryRecords.filter((entry) => entry.departmentId === id)) {
-        if (body.inventory !== undefined) record.onHand = inventoryValue;
-        if (body.reserved !== undefined) record.reserved = reservedValue;
+        if (body.inventory !== undefined) {
+          record.onHand = inventoryValue;
+          record.sourceType = 'inventory_record';
+          record.sourceDescription = 'Updated by the user in the app. Verify against the physical stock record and record its reference before operational use.';
+        }
+        if (body.reserved !== undefined) {
+          record.reserved = reservedValue;
+          record.sourceType = 'inventory_record';
+          record.sourceDescription = 'Updated by the user in the app. Verify against the reservation record and record its reference before operational use.';
+        }
       }
       if (body.capacity !== undefined) {
         const capacity = nonNegative(body.capacity, 'Capacity');
-        next.capacityRecords.filter((entry) => entry.departmentId === id).forEach((record) => { record.capacity = capacity; });
+        next.capacityRecords.filter((entry) => entry.departmentId === id).forEach((record) => {
+          record.capacity = capacity;
+          record.sourceType = 'capacity_record';
+          record.sourceDescription = 'Updated by the user in the app. Verify against the period capacity plan and record its reference before operational use.';
+        });
       }
       const current = next.models.find((itemModel) => itemModel.id === next.activeModelId);
       if (active === false) removeDepartmentFromModel(current, id);
@@ -433,6 +533,8 @@ async function routePut(path, body) {
       const record = next.inventoryRecords.find((item) => item.modelId === model.id && item.departmentId === id);
       record.onHand = onHand;
       record.reserved = reserved;
+      record.sourceType = 'inventory_record';
+      record.sourceDescription = 'Updated by the user in the app. Verify against the physical stock/reservation record and record its reference before operational use.';
     });
     return departmentFor(getDataset(), activeModel(getDataset()), id);
   }
@@ -459,6 +561,10 @@ async function routePut(path, body) {
       }
       if (body.unit !== undefined) entry.unit = String(body.unit);
       if (body.description !== undefined) entry.description = String(body.description);
+      if (body.quantity !== undefined || body.period !== undefined || body.department !== undefined || body.product !== undefined) {
+        entry.sourceType = 'customer_record';
+        entry.sourceDescription = 'Updated by the user in the app. Verify against the original customer order before treating it as confirmed.';
+      }
       updated = clone(entry);
     });
     return publicDemand(getDataset(), model, updated);

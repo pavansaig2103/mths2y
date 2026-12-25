@@ -4,6 +4,11 @@
     "name":"Singular system",
     "description":"A unit self-input makes I − A singular, so no unique production vector exists.",
     "request":{"departmentOrder":["Test activity"],"inputMatrix":[[1]],"demandVector":[10]},
+    "inputSourceType":"illustrative_assumption",
+    "inputSourceDescription":"Deliberately invalid classroom test values, not company production data.",
+    "inputUnit":"Illustrative activity units",
+    "coefficientUnit":"Dimensionless supplier activity per receiving output",
+    "demandUnit":"Illustrative activity units",
     "expectedError":"singular"
   },
   {
@@ -11,6 +16,11 @@
     "name":"Mismatched matrix dimensions",
     "description":"Two departments require a 2 × 2 input matrix and a two-entry demand vector.",
     "request":{"departmentOrder":["Input","Output"],"inputMatrix":[[0]],"demandVector":[0,10]},
+    "inputSourceType":"illustrative_assumption",
+    "inputSourceDescription":"Deliberately dimension-mismatched classroom test values, not company production data.",
+    "inputUnit":"Illustrative activity units",
+    "coefficientUnit":"Dimensionless supplier activity per receiving output",
+    "demandUnit":"Illustrative activity units",
     "expectedError":"square"
   },
   {
@@ -18,6 +28,11 @@
     "name":"Prohibited negative input coefficient",
     "description":"Standard physical input requirements cannot use negative dependency coefficients.",
     "request":{"departmentOrder":["Output"],"inputMatrix":[[-0.2]],"demandVector":[10]},
+    "inputSourceType":"illustrative_assumption",
+    "inputSourceDescription":"Deliberately invalid classroom test values, not company production data.",
+    "inputUnit":"Illustrative activity units",
+    "coefficientUnit":"Dimensionless supplier activity per receiving output",
+    "demandUnit":"Illustrative activity units",
     "expectedError":"negative"
   }
 ]

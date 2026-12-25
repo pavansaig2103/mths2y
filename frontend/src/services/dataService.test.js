@@ -40,7 +40,50 @@ describe('browser production data workflows', () => {
 
     expect((await get('/dependencies')).data.modelId).toBe('industrial-motors');
     expect((await get('/dependencies')).data.departmentOrder).toContain('distribution');
-    expect((await get('/dependencies')).data.modelId).toBe('industrial-motors');
+    expect((await get('/dependencies')).data).toMatchObject({
+      finalDepartmentId: 'distribution',
+      sourceType: 'illustrative_assumption',
+      unitConvention: expect.stringContaining('1:1 conversion'),
+    });
+    const current = (await get('/dependencies')).data;
+    const editedValues = current.values.map((row) => [...row]);
+    editedValues[1][2] = 0.31;
+    await put('/dependencies', { departmentOrder: current.departmentOrder, values: editedValues });
+    const updated = (await get('/dependencies')).data;
+    expect(updated.edges.find((edge) => edge.from === 'raw-processing' && edge.to === 'component-manufacturing')).toMatchObject({
+      coefficient: 0.31,
+      sourceType: 'illustrative_assumption',
+      sourceDescription: expect.stringContaining('no source evidence'),
+      unit: expect.stringContaining('MEU'),
+    });
+    expect(updated.modelId).toBe('industrial-motors');
+  });
+
+  it('distinguishes fictional seed inputs from user-entered records and solver outputs', async () => {
+    const seededDemand = (await get('/demand?period=2026-12')).data;
+    expect(seededDemand[0]).toMatchObject({
+      sourceType: 'illustrative_assumption',
+      unit: 'motors',
+      sourceDescription: expect.stringContaining('Not a customer record'),
+    });
+
+    const entered = (await post('/demand', {
+      product: 'Teaching order', customer: 'Example account', department: 'distribution',
+      quantity: 3, unit: 'motors', period: '2026-12',
+    })).data;
+    expect(entered).toMatchObject({
+      sourceType: 'customer_record',
+      sourceDescription: expect.stringContaining('Verify against the original order'),
+    });
+
+    const calculation = (await post('/calculations', { period: '2026-12' })).data;
+    expect(calculation).toMatchObject({
+      sourceType: 'calculated_result',
+      derivedFrom: ['demandVector', 'inputMatrix'],
+    });
+    expect(calculation.capacityAnalysis).toEqual(expect.arrayContaining([
+      expect.objectContaining({ sourceType: 'calculated_result', unit: 'motor-equivalent units (MEU)' }),
+    ]));
   });
 
   it('saves reproducible calculations and isolated scenario comparisons', async () => {

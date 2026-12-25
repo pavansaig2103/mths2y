@@ -4,19 +4,26 @@
     "name":"Motor production plan",
     "code":"MOTOR",
     "productFamily":"Industrial motors",
-    "description":"A single, readable motor workflow from purchasing through component production, assembly, testing and shipping.",
+    "description":"An illustrative, normalised teaching model from purchasing through component production, assembly, testing and shipping. It is not an engineering bill of materials.",
     "activityUnit":"motor-equivalent units (MEU)",
+    "unitConvention":"A finished motor order is mapped to one MEU at Shipping. Every departmental activity is expressed in normalised MEU; this 1:1 conversion is an educational assumption.",
     "departmentOrder":["procurement","raw-processing","component-manufacturing","motor-assembly","quality-testing","distribution"],
     "finalDepartmentId":"distribution",
     "edges":[
-      {"from":"procurement","to":"raw-processing","coefficient":0.08,"reason":"Purchasing activity supports preparation of motor-grade material."},
-      {"from":"raw-processing","to":"component-manufacturing","coefficient":0.30,"reason":"Prepared stock is consumed to produce motor components."},
-      {"from":"raw-processing","to":"motor-assembly","coefficient":0.12,"reason":"Assembly uses prepared material in addition to finished components."},
-      {"from":"component-manufacturing","to":"motor-assembly","coefficient":0.42,"reason":"Motor assembly consumes machined and standard components."},
-      {"from":"motor-assembly","to":"quality-testing","coefficient":0.08,"reason":"Each assembled motor requires inspection and functional testing."},
-      {"from":"quality-testing","to":"distribution","coefficient":0.03,"reason":"Tested motors require a quality release before dispatch."}
+      {"from":"procurement","to":"raw-processing","coefficient":0.08,"reason":"The teaching model assigns 0.08 MEU of procurement activity to each MEU of material preparation.","sourceType":"illustrative_assumption","sourceDescription":"Synthetic coefficient created for this educational example; no supplier record or engineering BOM was provided.","unit":"MEU procurement activity / MEU material-preparation output","applicableProduct":"All sample motor products; one shared illustrative workflow","applicableDepartment":"raw-processing"},
+      {"from":"raw-processing","to":"component-manufacturing","coefficient":0.30,"reason":"The teaching model assigns 0.30 MEU of prepared-material activity to each MEU of component production.","sourceType":"illustrative_assumption","sourceDescription":"Synthetic coefficient created for this educational example; no engineering BOM or measured process yield was provided.","unit":"MEU material-preparation activity / MEU component-production output","applicableProduct":"All sample motor products; one shared illustrative workflow","applicableDepartment":"component-manufacturing"},
+      {"from":"raw-processing","to":"motor-assembly","coefficient":0.12,"reason":"The teaching model assigns 0.12 MEU of prepared-material activity directly to each MEU of motor assembly.","sourceType":"illustrative_assumption","sourceDescription":"Synthetic coefficient created for this educational example; no engineering BOM or measured process yield was provided.","unit":"MEU material-preparation activity / MEU assembly output","applicableProduct":"All sample motor products; one shared illustrative workflow","applicableDepartment":"motor-assembly"},
+      {"from":"component-manufacturing","to":"motor-assembly","coefficient":0.42,"reason":"The teaching model assigns 0.42 MEU of component-production activity to each MEU of motor assembly.","sourceType":"illustrative_assumption","sourceDescription":"Synthetic coefficient created for this educational example; no engineering BOM or measured process yield was provided.","unit":"MEU component-production activity / MEU assembly output","applicableProduct":"All sample motor products; one shared illustrative workflow","applicableDepartment":"motor-assembly"},
+      {"from":"motor-assembly","to":"quality-testing","coefficient":0.08,"reason":"The teaching model assigns 0.08 MEU of assembly activity to each MEU of quality and testing.","sourceType":"illustrative_assumption","sourceDescription":"Synthetic coefficient created for this educational example; no engineering BOM or measured inspection time was provided.","unit":"MEU assembly activity / MEU testing output","applicableProduct":"All sample motor products; one shared illustrative workflow","applicableDepartment":"quality-testing"},
+      {"from":"quality-testing","to":"distribution","coefficient":0.03,"reason":"The teaching model assigns 0.03 MEU of testing activity to each MEU shipped.","sourceType":"illustrative_assumption","sourceDescription":"Synthetic coefficient created for this educational example; no engineering BOM or measured release process was provided.","unit":"MEU quality-and-testing activity / MEU shipped output","applicableProduct":"All sample motor products; one shared illustrative workflow","applicableDepartment":"distribution"}
     ],
     "costPerUnit":1.18,
-    "shortagePenalty":1000
+    "costUnit":"illustrative USD per MEU",
+    "costSourceType":"illustrative_assumption",
+    "costSourceDescription":"Synthetic optimisation weight, not a measured production cost or vendor quote.",
+    "shortagePenalty":1000,
+    "shortagePenaltyUnit":"illustrative USD per unmet MEU",
+    "shortagePenaltySourceType":"illustrative_assumption",
+    "shortagePenaltySourceDescription":"Synthetic penalty selected for the teaching optimiser, not a real contract or accounting value."
   }
 ]

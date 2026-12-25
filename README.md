@@ -39,7 +39,38 @@ The app starts at a welcome page. Open **Production overview** to see the **Aure
 
 All departments use the clearly labelled **motor-equivalent unit (MEU)** for this educational example. Matrix rows are the supplying department; columns are the department that consumes that input. Each non-zero coefficient has a plain-language explanation. Customer demand is assigned to Shipping.
 
-The educational three-department worked example is labelled illustrative and kept separate from the motor plan.
+The app labels the company, customers, orders, products, dependency coefficients, stock, capacities, costs, scenarios, and preloaded calculation history as **fictional illustrative data**. It does not claim these values came from company records. Values entered by a user are identified as user-entered records and explicitly described as unverified until compared with their source document. Solver outputs are marked as calculated results and identify the data they depend on.
+
+The educational three-department worked example is labelled illustrative and kept separate from the motor plan. Its numbers never enter Aurelia's six-department dataset.
+
+## Student guide: from recipe to production vector
+
+Open **Production recipe** before the matrix. Each production step lists its upstream inputs and explains the assumption behind each non-zero coefficient. The recipe is pedagogical, not an engineering bill of materials (BOM): no verified engineering specifications were provided. In the matrix and recipe, **rows are supplying departments** and **columns are receiving departments**. Thus `A[i][j] = 0.42` means supplier department `i` contributes 0.42 supplier-activity MEU for each one MEU of receiver department `j` output.
+
+The app normalises all department activity into MEU so its teaching model can add the activities consistently. Finished-motor orders are mapped to one MEU at Shipping per motor. This one-to-one conversion is an explicit educational assumption; MEU is not a physical component count or accounting unit.
+
+The **Guided math walkthrough** presents the calculation in this order:
+
+1. **Demand vector `d`:** group the selected month's order quantities by receiving department, using exactly the matrix's department order. The sample orders are fictional and their product units are motors. Mapping Shipping demand into MEU uses the stated one-motor-to-one-MEU assumption.
+2. **Dependency matrix `A`:** read each coefficient at supplier row `i`, receiver column `j`. Zero means the teaching model defines no direct input relationship. Coefficients are illustrative assumptions, not sourced engineering data.
+3. **Identity matrix `I`:** build a square matrix with ones on its diagonal and zeros elsewhere, with the same dimensions and ordering as `A`.
+4. **System matrix `I − A`:** subtract corresponding cells in `A` from `I`.
+5. **Solve `(I − A)x = d`:** use partial-pivot Gaussian elimination to solve the linear system directly. The engine does not form an inverse to obtain `x`. A residual measures equation error; the spectral-radius check reports whether `ρ(A) < 1`, a sufficient productivity condition rather than a test of solvability.
+6. **Production vector `x`:** interpret each entry as gross department output required to meet external demand and all represented intermediate inputs. `Ax` is the intermediate-input requirement; `x = Ax + d`.
+
+The separate worked example uses three illustrative activities:
+
+```text
+A = [[0, 2, 0.1], [0, 0, 1], [0, 0, 0]]
+d = [0, 0, 100]
+I − A = [[1, -2, -0.1], [0, 1, -1], [0, 0, 1]]
+Ax = [210, 100, 0]
+x  = [210, 100, 100]
+```
+
+With these assumptions, 100 packaging units need 100 assembly units. Those assembly units need 200 raw-material units, and packaging itself adds 10; total raw-material output is 210. The walkthrough obtains these results from the active calculation endpoint and displays `A`, `I`, `I − A`, `d`, `Ax`, and `x` separately.
+
+The stock/capacity screen is an operational comparison after the unconstrained solution: usable stock is `max(0, on-hand − reserved)`, and net production is `max(0, gross requirement − usable stock)`. Capacity compares against that net estimate; it does not alter the original `x`. Expand **Where did this value come from?** beside sourceable values for their classification, origin, units, and applicable product/department. Presentation mode hides the main navigation while retaining a clear exit control.
 
 ## Mathematical model
 
@@ -68,7 +99,7 @@ The shortage variable is bounded by external demand, preventing internal-input d
 
 ## Browser data and reset
 
-All edits, calculation history, and scenarios are stored together under the versioned `aurelia-industrial-demo` key. The compact seed uses schema version 2; existing version 1 sample data is replaced once on startup. Use **Reset demo** to restore it. There is no account sync or shared server database; browser data is local to that browser profile.
+All edits, calculation history, and scenarios are stored together under the versioned `aurelia-industrial-demo` key. The compact seed uses schema version 4. Version 2 and 3 browser datasets are migrated in place: existing numeric values are preserved and missing provenance is marked as assumption/unverified metadata rather than silently replaced. Older unsupported datasets are rebuilt from the current seed. Use **Reset sample data** to restore it. There is no account sync or shared server database; browser data is local to that browser profile.
 
 ## Run locally
 

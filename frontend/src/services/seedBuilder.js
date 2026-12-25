@@ -63,6 +63,9 @@ function resultWithAnalysis(result, model, departments, capacities, inventory, i
     departmentId: model.departmentOrder[i],
     name: departments.find((item) => item.id === model.departmentOrder[i]).name,
     unit: model.activityUnit,
+    sourceType: 'calculated_result',
+    sourceDescription: 'Calculated from the saved production vector and the applicable synthetic stock/capacity assumptions.',
+    derivedFrom: ['productionVector', 'inventoryRecords', 'capacityRecords'],
     onHand: inventoryRecords.find((entry) => entry.modelId === model.id && entry.departmentId === model.departmentOrder[i])?.onHand ?? inventory[i],
     reserved: inventoryRecords.find((entry) => entry.modelId === model.id && entry.departmentId === model.departmentOrder[i])?.reserved ?? 0,
   }));
@@ -85,7 +88,11 @@ export function buildSeedDataset() {
       quantity: template.quantity,
       unit: product.unit,
       period: periodAtOffset(template.monthOffset),
-      description: `Confirmed ${product.code} customer order for ${template.customer}.`,
+      description: `Illustrative ${product.code} demo order for ${template.customer}; not a confirmed customer order.`,
+      sourceType: template.sourceType,
+      sourceDescription: template.sourceDescription,
+      applicableProduct: product.name,
+      applicableDepartment: model.finalDepartmentId,
     };
   }));
 
@@ -102,6 +109,9 @@ export function buildSeedDataset() {
         reserved: department.reserved + (index % 3),
         unit: model.activityUnit,
         asOf: '2026-12-01',
+        sourceType: 'illustrative_assumption',
+        sourceDescription: `Synthetic educational stock record. On-hand = department seed ${department.inventory} MEU + ${index % 4} × 3 MEU; reserved = seed ${department.reserved} MEU + ${index % 3} MEU. Not a measured inventory record.`,
+        applicableDepartment: department.name,
       });
       capacityRecords.push({
         id: `capacity-${model.id}-${departmentId}`,
@@ -110,6 +120,9 @@ export function buildSeedDataset() {
         capacity: Math.round(department.capacity * (1 + (index % 3) * 0.04)),
         unit: model.activityUnit,
         period: '2026-12',
+        sourceType: 'illustrative_assumption',
+        sourceDescription: `Synthetic educational capacity record. Capacity = rounded department seed ${department.capacity} MEU × (1 + (${index} mod 3) × 0.04). Not a measured capacity record.`,
+        applicableDepartment: department.name,
       });
     });
   }
@@ -154,16 +167,39 @@ export function buildSeedDataset() {
     return {
       ...template,
       period: periodAtOffset(template.periodOffset),
+      resultSourceType: 'calculated_result',
+      resultSourceDescription: 'Calculated by the solver and optimiser from the scenario assumptions described above.',
+      derivedFrom: ['demandVector', 'inputMatrix', 'capacities', 'inventory'],
       departmentOrder: model.departmentOrder,
       inputMatrix,
       demandVector,
       capacities,
       inventory,
-      baselineCalculation,
-      baselineOptimisation,
+      baselineCalculation: {
+        ...baselineCalculation,
+        sourceType: 'calculated_result',
+        sourceDescription: 'Calculated from the fictional baseline demand, dependency matrix, inventory, and capacity assumptions.',
+        derivedFrom: ['demandVector', 'inputMatrix', 'inventoryRecords', 'capacityRecords'],
+      },
+      baselineOptimisation: {
+        ...baselineOptimisation,
+        sourceType: 'calculated_result',
+        sourceDescription: 'Calculated by the linear optimiser from fictional baseline inputs and illustrative cost settings.',
+        derivedFrom: ['demandVector', 'inputMatrix', 'capacities', 'inventory', 'costPerUnit', 'shortagePenalty'],
+      },
       baselineCapacityAnalysis: baselineCalculation.capacityAnalysis,
-      calculation,
-      optimisation,
+      calculation: {
+        ...calculation,
+        sourceType: 'calculated_result',
+        sourceDescription: 'Calculated from this scenario’s illustrative demand and dependency assumptions.',
+        derivedFrom: ['demandVector', 'inputMatrix'],
+      },
+      optimisation: {
+        ...optimisation,
+        sourceType: 'calculated_result',
+        sourceDescription: 'Calculated by the linear optimiser from this scenario’s inputs and illustrative cost settings.',
+        derivedFrom: ['demandVector', 'inputMatrix', 'capacities', 'inventory', 'costPerUnit', 'shortagePenalty'],
+      },
       capacityAnalysis: calculation.capacityAnalysis,
       createdAt: `${periodAtOffset(template.periodOffset)}-15T12:00:00.000Z`,
     };
@@ -182,8 +218,12 @@ export function buildSeedDataset() {
       id: template.id,
       modelId: model.id,
       period: template.month,
+      sourceType: 'calculated_result',
+      sourceDescription: `Synthetic teaching result calculated from the illustrative ${template.month} demand factor and the saved illustrative model. This is not recorded production history.`,
+      derivedFrom: ['demandTemplates', 'dependencyModels', 'inventoryRecords', 'capacityRecords'],
       departmentOrder: model.departmentOrder,
       inputMatrix: model.values,
+      identityMatrix: calculation.identityMatrix,
       demandVector,
       productionVector: calculation.productionVector,
       intermediateProduction: calculation.intermediateProduction,
@@ -202,20 +242,28 @@ export function buildSeedDataset() {
     return {
       ...template,
       period: '2026-12',
+      resultSourceType: 'calculated_result',
+      resultSourceDescription: 'Calculated by the LP optimiser from the listed illustrative case assumptions.',
+      derivedFrom: ['demandFactor', 'capacityFactor', 'inventoryFactor', 'dependencyModels', 'optimisation settings'],
       departmentOrder: model.departmentOrder,
       inputMatrix: model.values,
       demandVector,
       capacities,
       inventory,
-      result: optimiseProductionModel({
-        departmentOrder: model.departmentOrder,
-        inputMatrix: model.values,
-        demandVector,
-        capacities,
-        inventory,
-        productionCosts: model.departmentOrder.map(() => model.costPerUnit),
-        shortagePenalty: model.shortagePenalty,
-      }),
+      result: {
+        ...optimiseProductionModel({
+          departmentOrder: model.departmentOrder,
+          inputMatrix: model.values,
+          demandVector,
+          capacities,
+          inventory,
+          productionCosts: model.departmentOrder.map(() => model.costPerUnit),
+          shortagePenalty: model.shortagePenalty,
+        }),
+        sourceType: 'calculated_result',
+        sourceDescription: 'Calculated by the LP optimiser from the listed illustrative case assumptions.',
+        derivedFrom: ['demandVector', 'inputMatrix', 'capacities', 'inventory', 'costPerUnit', 'shortagePenalty'],
+      },
     };
   });
 

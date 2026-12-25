@@ -1,11 +1,11 @@
 [
-  {"customer":"Northstar Machinery","quantity":48,"monthOffset":-2,"productIndex":0},
-  {"customer":"Atlas Power Systems","quantity":24,"monthOffset":-2,"productIndex":1},
-  {"customer":"Keystone Industrial","quantity":32,"monthOffset":-2,"productIndex":2},
-  {"customer":"Northstar Machinery","quantity":54,"monthOffset":-1,"productIndex":0},
-  {"customer":"Atlas Power Systems","quantity":28,"monthOffset":-1,"productIndex":1},
-  {"customer":"Keystone Industrial","quantity":38,"monthOffset":-1,"productIndex":2},
-  {"customer":"Northstar Machinery","quantity":62,"monthOffset":0,"productIndex":0},
-  {"customer":"Atlas Power Systems","quantity":36,"monthOffset":0,"productIndex":1},
-  {"customer":"Keystone Industrial","quantity":42,"monthOffset":0,"productIndex":2}
+  {"customer":"Northstar Machinery","quantity":48,"monthOffset":-2,"productIndex":0,"sourceType":"illustrative_assumption","sourceDescription":"Synthetic order for a fictional customer, generated for the classroom demo. Not a customer record."},
+  {"customer":"Atlas Power Systems","quantity":24,"monthOffset":-2,"productIndex":1,"sourceType":"illustrative_assumption","sourceDescription":"Synthetic order for a fictional customer, generated for the classroom demo. Not a customer record."},
+  {"customer":"Keystone Industrial","quantity":32,"monthOffset":-2,"productIndex":2,"sourceType":"illustrative_assumption","sourceDescription":"Synthetic order for a fictional customer, generated for the classroom demo. Not a customer record."},
+  {"customer":"Northstar Machinery","quantity":54,"monthOffset":-1,"productIndex":0,"sourceType":"illustrative_assumption","sourceDescription":"Synthetic order for a fictional customer, generated for the classroom demo. Not a customer record."},
+  {"customer":"Atlas Power Systems","quantity":28,"monthOffset":-1,"productIndex":1,"sourceType":"illustrative_assumption","sourceDescription":"Synthetic order for a fictional customer, generated for the classroom demo. Not a customer record."},
+  {"customer":"Keystone Industrial","quantity":38,"monthOffset":-1,"productIndex":2,"sourceType":"illustrative_assumption","sourceDescription":"Synthetic order for a fictional customer, generated for the classroom demo. Not a customer record."},
+  {"customer":"Northstar Machinery","quantity":62,"monthOffset":0,"productIndex":0,"sourceType":"illustrative_assumption","sourceDescription":"Synthetic order for a fictional customer, generated for the classroom demo. Not a customer record."},
+  {"customer":"Atlas Power Systems","quantity":36,"monthOffset":0,"productIndex":1,"sourceType":"illustrative_assumption","sourceDescription":"Synthetic order for a fictional customer, generated for the classroom demo. Not a customer record."},
+  {"customer":"Keystone Industrial","quantity":42,"monthOffset":0,"productIndex":2,"sourceType":"illustrative_assumption","sourceDescription":"Synthetic order for a fictional customer, generated for the classroom demo. Not a customer record."}
 ]

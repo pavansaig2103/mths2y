@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 2,
+  "schemaVersion": 4,
   "company": {
     "id": "aurelia-industrial",
     "name": "AURELIA MOTOR WORKS",
@@ -8,6 +8,8 @@
     "currency": "USD",
     "planningHorizon": "Monthly",
     "activityUnit": "motor-equivalent units (MEU)",
+    "unitConvention": "All departmental activities are normalised as MEU. Customer motor demand is mapped one finished motor to one MEU at Shipping. This is an educational conversion assumption, not an engineering or accounting measurement.",
+    "dataNotice": "Aurelia Motor Works, its customers, orders, stock, capacities, recipes, costs, and scenarios are fictional educational data.",
     "updatedAt": "2026-12-01"
   },
   "activeModelId": "industrial-motors"

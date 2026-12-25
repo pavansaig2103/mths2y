@@ -42,4 +42,26 @@ describe('versioned browser dataset storage', () => {
     expect(current.departments).toHaveLength(6);
     expect(JSON.parse(localStorage.getItem(STORAGE_KEY)).schemaVersion).toBe(DATASET_VERSION);
   });
+
+  it.each([2, 3])('migrates schema v%s data in place without changing saved values', (version) => {
+    const previous = getDataset();
+    previous.schemaVersion = version;
+    previous.departments[0].capacity = 123;
+    previous.demand[0].quantity = 17;
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(previous));
+    clearMemoryDatasetForTests();
+
+    const current = getDataset();
+
+    expect(current.schemaVersion).toBe(4);
+    expect(current.departments[0].capacity).toBe(123);
+    expect(current.demand[0].quantity).toBe(17);
+    expect(current.demand[0]).toMatchObject({ sourceType: 'illustrative_assumption', unit: 'motors' });
+    expect(current.models[0].edges[0]).toMatchObject({
+      sourceType: 'illustrative_assumption',
+      unit: expect.stringContaining('MEU'),
+      applicableDepartment: 'raw-processing',
+    });
+    expect(current.history[0].identityMatrix).toHaveLength(current.history[0].departmentOrder.length);
+  });
 });
