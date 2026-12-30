@@ -462,6 +462,7 @@ function AnalysisPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const history = useRemote('/calculations');
+  const modelConfig = useRemote('/dependencies', null);
   const [period, setPeriod] = useState(new Date().toISOString().slice(0, 7));
   async function calculate() {
     setLoading(true); setError('');

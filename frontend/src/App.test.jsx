@@ -48,6 +48,19 @@ describe('app entry and landing page', () => {
     expect(advanced.querySelector('table')).toBeTruthy();
   });
 
+  it('opens the production plan and calculates a saved plan', async () => {
+    render(<MemoryRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}><App /></MemoryRouter>);
+
+    fireEvent.click(await screen.findByRole('link', { name: 'Production plan' }));
+    expect(await screen.findByRole('heading', { name: 'Production plan' })).toBeTruthy();
+    const calculateButtons = screen.getAllByRole('button', { name: 'Calculate production plan' });
+    expect(calculateButtons.length).toBeGreaterThan(1);
+
+    fireEvent.click(calculateButtons[0]);
+    expect(await screen.findByText('Solved successfully')).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Department production requirements' })).toBeTruthy();
+  });
+
   it('shows only orders from the selected planning month', async () => {
     const { container } = render(<MemoryRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}><App /></MemoryRouter>);
 
