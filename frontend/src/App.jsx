@@ -481,7 +481,7 @@ function AnalysisPage() {
   const exportReport = async () => {
     try {
       const response = await api.get('/report.csv', { responseType: 'blob' });
-      const url = URL.createObjectURL(response); const link = document.createElement('a');
+      const url = URL.createObjectURL(response.data); const link = document.createElement('a');
       link.href = url; link.download = 'production-report.csv'; link.click(); URL.revokeObjectURL(url);
     } catch (err) { setError(err.message); }
   };

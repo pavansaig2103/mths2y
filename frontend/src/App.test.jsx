@@ -59,6 +59,16 @@ describe('app entry and landing page', () => {
     fireEvent.click(calculateButtons[0]);
     expect(await screen.findByText('Solved successfully')).toBeTruthy();
     expect(screen.getByRole('heading', { name: 'Department production requirements' })).toBeTruthy();
+
+    const createObjectURL = vi.fn(() => 'blob:production-report');
+    const revokeObjectURL = vi.fn();
+    Object.defineProperty(URL, 'createObjectURL', { configurable: true, writable: true, value: createObjectURL });
+    Object.defineProperty(URL, 'revokeObjectURL', { configurable: true, writable: true, value: revokeObjectURL });
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+    fireEvent.click(screen.getByRole('button', { name: 'Export report' }));
+    await waitFor(() => expect(createObjectURL).toHaveBeenCalledWith(expect.any(Blob)));
+    expect(revokeObjectURL).toHaveBeenCalledWith('blob:production-report');
+    click.mockRestore();
   });
 
   it('shows only orders from the selected planning month', async () => {
